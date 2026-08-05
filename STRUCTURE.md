@@ -1,0 +1,152 @@
+# Project Structure
+
+A Streamlit multi-page app. Each **page** in [pages/](pages/) is a thin UI layer;
+all financial logic lives in a per-scheme **engine** package. Shared helpers
+(government rates, PDF decryption) live in [common/](common/), and
+[portfolio_engine/](portfolio_engine/) combines the individual engines into one
+retirement projection.
+
+```
+Investment_Calculator/
+├── app.py                     # Landing page (title + sidebar description)
+├── requirements.txt           # Python dependencies
+├── RUNNING.md                 # How to set up and run
+├── STRUCTURE.md               # This file
+│
+├── pages/                     # Streamlit sidebar pages (auto-registered by prefix)
+│   ├── 1_PPF_Calculator.py    #   PPF maturity UI (+ AI "Explain" button)
+│   ├── 2_NPS_Scheme_Advisor.py#   NPS scheme comparison UI
+│   ├── 3_APY_Calculator.py    #   Atal Pension Yojana UI
+│   ├── 4_Portfolio.py         #   Combined retirement portfolio UI
+│   ├── 5_PF_Calculator.py     #   EPF corpus UI
+│   ├── 6_Ask_the_Rules.py     #   AI Q&A over scheme rules (RAG)
+│   └── 7_LIC_Policy_Advisor.py#   LIC plan benefits/sum-assured/maturity lookup (by name, web-augmented)
+│
+├── ppf_engine/                # Public Provident Fund logic
+│   ├── models.py              #   Transaction, FY helpers, maturity-date math
+│   ├── parser.py              #   parse_statement() — reads rows from PPF PDF
+│   └── calculator.py          #   project() — year-by-year interest & corpus
+│
+├── pf_engine/                 # Employees' Provident Fund (EPF) logic
+│   ├── models.py              #   PFAccount, PFContribution, EPS split constants
+│   ├── parser.py              #   parse_pf_statement() — reads an EPF passbook PDF
+│   └── calculator.py          #   project_pf() — monthly corpus projection
+│
+├── apy_engine/                # Atal Pension Yojana logic
+│   ├── models.py              #   PENSION_SLABS, contribution & corpus tables
+│   ├── parser.py              #   parse_apy_statement() — reads APY PDF
+│   └── calculator.py          #   project_apy() — corpus & guaranteed pension
+│
+├── nps_engine/                # National Pension System (Tier I) logic
+│   ├── models.py              #   Holding, ChangeEvent, NPSStatement
+│   ├── parser.py              #   parse_nps_statement() — reads CRA PDF
+│   ├── pfm_registry.py        #   Known Pension Fund Managers
+│   ├── market_data.py         #   Fetch live retail Tier I scheme returns
+│   ├── rules.py               #   Scheme/PFM switch eligibility rules
+│   ├── advisor.py             #   compare() — current vs. alternative schemes
+│   └── projection.py          #   project_nps_value() — corpus projection
+│
+├── lic_engine/                # LIC insurance-plan lookup (by policy NAME only)
+│   ├── registry.py            #   Curated benefit structure of well-known LIC plans + matcher
+│   ├── search.py              #   Keyless web search (DuckDuckGo) + page-text fetch
+│   ├── privacy.py             #   Refuses any policy number/PII before it hits the network
+│   └── advisor.py             #   lookup_policy() — registry + web, returns LookupResult
+│
+├── portfolio_engine/          # Cross-scheme aggregation
+│   └── aggregator.py          #   build_portfolio(), MILESTONE_YEARS, *Spec types
+│
+├── common/                    # Shared utilities
+│   ├── rates.py               #   GovtRate + get_rate() (PPF/EPF gov. rates)
+│   ├── pdf_utils.py           #   decrypt_if_needed() for protected PDFs
+│   ├── config.py              #   AI-feature settings (Ollama URL/model, RAG paths)
+│   ├── guardrails.py          #   PII redaction + LLM output validation
+│   └── llm.py                 #   Local Ollama client ("Explain" generation)
+│
+├── rag/                       # Optional AI: retrieval-augmented Q&A
+│   ├── ingest.py              #   Build the ChromaDB index from knowledge/*.md
+│   └── retriever.py           #   search() + answer() (grounded, guardrailed)
+│
+├── knowledge/                 # Scheme-rule source docs (committed; feed the RAG index)
+│   ├── ppf_rules.md
+│   ├── epf_rules.md
+│   ├── nps_rules.md
+│   ├── apy_rules.md
+│   ├── lic_rules.md
+│   └── .index/                #   Built ChromaDB index (git-ignored, rebuildable)
+│
+├── tests/                     # test_guardrails.py, test_rag.py
+│
+└── .venv/                     # Local virtual environment (not source)
+```
+
+## Optional AI layer
+
+Three AI features sit **on top of** the deterministic calculators — the app runs
+fully without them. All run locally: text generation via a local **Ollama**
+server, retrieval via a local **sentence-transformers** embedding model and an
+on-disk **ChromaDB** index. Nothing is sent to a cloud API.
+
+| Feature | Files | What it does |
+|---|---|---|
+| **Guardrails** | [common/guardrails.py](common/guardrails.py) | Redacts PII before it reaches the model; rejects any LLM-invented rupee figure or advice phrasing on the way out |
+| **Explain** | [common/llm.py](common/llm.py), [pages/1_PPF_Calculator.py](pages/1_PPF_Calculator.py) | A button that asks a local LLM to narrate the already-computed PPF projection (never recompute it) |
+| **Ask the Rules** | [rag/](rag/), [knowledge/](knowledge/), [pages/6_Ask_the_Rules.py](pages/6_Ask_the_Rules.py) | RAG Q&A over the scheme-rule docs, with cited sources and a grounded refusal for out-of-scope questions |
+
+**Design rule:** the LLM only *explains* numbers the engines already produced; it
+never does arithmetic. The output guardrail enforces this by rejecting any figure
+not in the computed result set. See [RUNNING.md](RUNNING.md) for how to enable it.
+
+## Architecture
+
+Each scheme follows the same **parser → models → calculator** split:
+
+- **`models.py`** — dataclasses and pure domain constants/helpers (dates,
+  contribution slabs, statutory caps). No I/O.
+- **`parser.py`** — turns an uploaded PDF into structured model objects using
+  `pdfplumber` (and [common/pdf_utils.py](common/pdf_utils.py) for decryption).
+  Each defines its own `*ParseError`.
+- **`calculator.py` / `projection.py`** — pure projection functions that take
+  models plus a rate and return a result dataclass (e.g. `ProjectionResult`,
+  `PFProjection`, `APYProjection`, `NPSProjection`).
+
+The **UI never does math.** A page collects input (upload or form), calls the
+engine, and renders the returned dataclass with `pandas`/`plotly`.
+
+### Key entry points
+
+| Concern                    | Location                                                    |
+|----------------------------|------------------------------------------------------------|
+| Government interest rates  | [common/rates.py](common/rates.py) — `get_rate()`, `VERIFIED_ON` |
+| PDF decryption             | [common/pdf_utils.py](common/pdf_utils.py) — `decrypt_if_needed()` |
+| PPF projection             | [ppf_engine/calculator.py](ppf_engine/calculator.py) — `project()` |
+| PF projection              | [pf_engine/calculator.py](pf_engine/calculator.py) — `project_pf()` |
+| APY projection             | [apy_engine/calculator.py](apy_engine/calculator.py) — `project_apy()` |
+| NPS projection & advice    | [nps_engine/projection.py](nps_engine/projection.py), [nps_engine/advisor.py](nps_engine/advisor.py) |
+| Combined portfolio         | [portfolio_engine/aggregator.py](portfolio_engine/aggregator.py) — `build_portfolio()` |
+| AI guardrails              | [common/guardrails.py](common/guardrails.py) — `redact_pii()`, `validate_llm_output()` |
+| Local LLM client           | [common/llm.py](common/llm.py) — `is_available()`, `generate()`, `explain_ppf()` |
+| RAG retrieval / answer     | [rag/retriever.py](rag/retriever.py) — `search()`, `answer()` |
+
+### Data flow (single scheme)
+
+```
+PDF upload / form input
+        │
+        ▼
+  parser.py ──> models (dataclasses)
+        │
+        ▼
+  calculator.py + get_rate()  ──> ProjectionResult
+        │
+        ▼
+  pages/*.py  ──> pandas table + plotly chart
+```
+
+### Data flow (portfolio)
+
+[pages/4_Portfolio.py](pages/4_Portfolio.py) gathers a `PPFSpec` / `PFSpec` /
+`NPSSpec` / `APYSpec` / `LICSpec` for whichever schemes the user holds, passes
+them to `build_portfolio()`, and receives a `PortfolioResult` with one
+`MilestoneRow` per year in `MILESTONE_YEARS` — every year from 2026 to
+`RETIREMENT_YEAR` (2043, age 60) — evaluated at each financial-year end
+(31 March).

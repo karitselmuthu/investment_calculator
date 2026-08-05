@@ -1,0 +1,59 @@
+"""Persistent, on-disk store for the user's own LIC policies.
+
+The portfolio needs the same set of LIC policies every session, so rather than
+re-typing them each time they are saved to a small local JSON file and loaded
+automatically on startup. This is the user's *own* holdings (plan name, sum
+assured, maturity year, income) — no policy numbers or other identifiers are
+required, and the file lives under a git-ignored ``user_data/`` directory so it
+is never committed or sent anywhere.
+
+Rows use the shared ``PORTFOLIO_COLUMNS`` schema from ``lic_engine.holdings``, so
+what is saved here drops straight into the Portfolio data-editor and the
+``policy_from_row`` parser. The path can be overridden with ``LIC_STORE_PATH``.
+"""
+
+import json
+import os
+
+from .holdings import PORTFOLIO_COLUMNS
+
+_PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DEFAULT_STORE = os.path.join(_PROJECT_ROOT, "user_data", "lic_policies.json")
+STORE_PATH = os.environ.get("LIC_STORE_PATH", DEFAULT_STORE)
+
+
+def _clean(v):
+    """Turn NaN (which pandas' data-editor produces for empty cells) into None,
+    so the JSON stays valid (`null`, not the non-standard `NaN`) and downstream
+    truthiness checks behave (NaN is otherwise truthy)."""
+    if isinstance(v, float) and v != v:  # NaN
+        return None
+    return v
+
+
+def _normalise(row: dict) -> dict:
+    """Keep only the known columns, in canonical order, filling any missing."""
+    return {col: _clean(row.get(col)) for col in PORTFOLIO_COLUMNS}
+
+
+def load_policies(path: str | None = None) -> list[dict]:
+    """Return the saved policy rows, or ``[]`` if none/unreadable."""
+    path = path or STORE_PATH
+    if not os.path.exists(path):
+        return []
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (json.JSONDecodeError, OSError):
+        return []
+    if not isinstance(data, list):
+        return []
+    return [_normalise(r) for r in data if isinstance(r, dict)]
+
+
+def save_policies(rows: list[dict], path: str | None = None) -> None:
+    """Persist ``rows`` (a list of PORTFOLIO_COLUMNS dicts) to disk."""
+    path = path or STORE_PATH
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump([_normalise(r) for r in rows], f, indent=2, ensure_ascii=False)

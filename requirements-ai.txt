@@ -1,0 +1,10 @@
+# Optional dependencies for the local AI features (Explain + Ask-the-Rules).
+# The core calculator app runs without any of these — install only if you want
+# the LLM/RAG features. Requires a local Ollama server as well (not a pip
+# package): see https://ollama.com, then `ollama pull llama3.2`.
+#
+#   pip install -r requirements-ai.txt
+#
+sentence-transformers>=3.0   # local embeddings for RAG
+chromadb>=0.5                # local, on-disk vector store
+# `requests` (already in requirements.txt) is used to call the Ollama HTTP API.

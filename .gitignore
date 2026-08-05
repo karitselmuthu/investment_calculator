@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Virtual environment
+.venv/
+venv/
+
+# RAG index — rebuildable locally from knowledge/*.md via `python rag/ingest.py`
+knowledge/.index/
+*.faiss
+chroma_db/
+
+# Personal saved data (your own LIC policies for the portfolio) — never committed
+user_data/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
