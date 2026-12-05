@@ -115,7 +115,7 @@ with st.expander("Look up a plan's benefits on the web (by plan name only)"):
                        "maturity amount — copy that from your LIC illustration into the table.")
 
 st.subheader("3. Other investments")
-st.caption("Fixed deposits, Sovereign Gold Bonds (SGB) and a newer NPS pension account. "
+st.caption("Fixed deposits, Sovereign Gold Bonds (SGB) and an NPS Tier I (MSF) account. "
            "Entered each session — not saved to disk.")
 st.markdown("**Fixed deposits** — assumed rolled over at the same rate, compounded quarterly.")
 fd_df = st.data_editor(
@@ -145,9 +145,11 @@ np_return = n3.number_input("Expected return (%)", 0.0, value=10.0, step=0.5, ke
 
 st.subheader("4. NPS pension at retirement")
 a1, a2 = st.columns(2)
-annuity_pct = a1.number_input("Share of NPS corpus used to buy an annuity (%)", 0.0, 100.0, 40.0, 5.0,
-                              key="w_ann_pct", help="Minimum depends on current PFRDA exit rules — check "
-                              "the latest before relying on this.")
+annuity_pct = a1.number_input("Share of NPS corpus used to buy an annuity (%)", 0.0, 100.0, 20.0, 5.0,
+                              key="w_ann_pct", help="Default 20%: reported minimum annuity for "
+                              "non-government subscribers since PFRDA's Dec-2025 exit-rule change "
+                              "(up to 80% lump sum). Government subscribers: use 40%. Verify against "
+                              "PFRDA's regulations before relying on this.")
 annuity_rate = a2.number_input("Annuity rate (% p.a.)", 0.0, value=6.0, step=0.25, key="w_ann_rate",
                                help="Assumption; actual annuity rates vary by provider.")
 

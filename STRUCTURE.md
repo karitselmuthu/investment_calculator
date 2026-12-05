@@ -175,10 +175,10 @@ Portfolio page); old saved files load unchanged.
 quarterly compounding, assumed rolled over), **Sovereign Gold Bonds** (grams, issue
 price, maturity year; 2.5% coupon + an assumed gold-price growth; the *gold price
 today* is a typed input, not fetched) and a **separate NPS pension account**
-(monthly contribution + months contributed so far). Their values at the retirement
+(NPS Tier I Pension Scheme under the Multiple Scheme Framework, MSF: monthly contribution + months contributed so far). Their values at the retirement
 year are added to `build_portfolio()`'s total inside `final_total()`, so the solver
 accounts for them. An **NPS pension** block splits the combined NPS corpus into an
-annuity share (default 40%, user-editable — check current PFRDA exit rules) and
+annuity share (default 20%, the reported non-government minimum since PFRDA's Dec-2025 exit-rule change; use 40% for government subscribers; user-editable — verify against PFRDA's regulations) and
 estimates the monthly pension at an assumed annuity rate. FD/SGB/NPS-account inputs
 are session-only (not persisted). All figures are pre-tax projections.
 
