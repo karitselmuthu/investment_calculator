@@ -191,6 +191,15 @@ def policy_from_row(row: dict) -> LICPortfolioPolicy | None:
     )
 
 
+def _missing(v) -> bool:
+    return v is None or (isinstance(v, float) and v != v) or (isinstance(v, str) and not v.strip())
+
+
+def is_blank_row(row: dict) -> bool:
+    """True if every column except the defaulted premium frequency is empty."""
+    return all(_missing(row.get(c)) for c in PORTFOLIO_COLUMNS if c != "Premium frequency")
+
+
 # (keyword found in the Plan name, premium frequency) for the user's two policies.
 MY_POLICIES = [("utsav", "Half-yearly"), ("new jeevan anand", "Annual")]
 

@@ -105,6 +105,16 @@ st.session_state["w_lic_rows"] = lic_rows
 if lic_policies:
     save_policies(lic_rows)  # only when real policies exist, so a blank row never wipes the file
 lic_spec = LICSpec(policies=lic_policies) if lic_policies else None
+# A row only counts once it has a maturity year, or an annual income + start year.
+for _r in lic_rows:
+    if str(_r.get("Plan") or "").strip() and policy_from_row(_r) is None:
+        st.warning(f"“{_r['Plan']}” is not counted yet — add a **Maturity year** (maturity plans) or "
+                   "**Annual income + Income start year** (income plans, e.g. Jeevan Utsav). "
+                   "Its premium is left out of your monthly savings until then.")
+for _p in lic_policies:
+    if _p.premium > 0 and _p.premium_end_year is None:
+        st.info(f"“{_p.plan_name}”: no **Premium paid until** year, so the premium is counted as "
+                "payable for ever. Add the last year you pay.")
 
 with st.expander("Look up a plan's benefits on the web (by plan name only)"):
     names = sorted({str(r.get("Plan")).strip() for r in lic_rows if str(r.get("Plan") or "").strip()})

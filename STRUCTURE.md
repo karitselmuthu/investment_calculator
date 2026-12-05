@@ -173,7 +173,10 @@ amount, so that figure is still typed in from the LIC illustration. Policies are
 saved to the git-ignored `user_data/lic_policies.json` (shared with the
 Portfolio page); old saved files load unchanged. With nothing saved, the table starts
 with `DEFAULT_LIC_ROWS` (the user's two plans: Jeevan Utsav, half-yearly premium, and
-New Jeevan Anand, annual premium); amounts are filled in by the user. A **Keep only my two policies** button
+New Jeevan Anand, annual premium); amounts are filled in by the user. `store.load_policies()`/`save_policies()` never load or store a blank row
+(`holdings.is_blank_row()`), so empty rows from any page disappear on the next load. Rows
+that can't be valued yet (no maturity year, or income without a start year) are flagged
+on the page and left out of the totals. A **Keep only my two policies** button
 (`keep_only()` + `store.backup_policies()`) drops every other row — blank and test rows
 included — sets the two frequencies, and first copies the saved file to
 `user_data/lic_policies.json.bak`.

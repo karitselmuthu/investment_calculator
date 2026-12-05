@@ -92,5 +92,19 @@ def test_keep_only_button_backs_up_and_saves(tmp_path, monkeypatch):
     # The page re-saves a tidied copy on load, so the backup is that copy: same rows and
     # values as the original, though not byte-identical.
     bak = json.loads((tmp_path / "lic.json.bak").read_text())
-    assert [r["Plan"] or "" for r in bak] == [r.get("Plan", "") for r in _JUNK_AND_REAL]
-    assert bak[2]["Sum assured (Rs)"] == 1000000 and bak[3]["Maturity year"] == 2032
+    # (the blank row is never stored any more, so it is not in the backup either)
+    assert [r["Plan"] for r in bak] == [r["Plan"] for r in _JUNK_AND_REAL if r.get("Plan")]
+    assert bak[1]["Sum assured (Rs)"] == 1000000 and bak[2]["Maturity year"] == 2032
+
+
+def test_store_never_loads_or_saves_blank_rows(tmp_path):
+    from lic_engine.store import load_policies, save_policies
+    f = str(tmp_path / "s.json")
+    real = {"Plan": "New Jeevan Anand", "Sum assured (Rs)": 1600000, "Maturity year": 2032}
+    blanks = [{}, {"Plan": "", "Premium frequency": "Annual"}, {"Plan": None, "Sum assured (Rs)": float("nan")}]
+    save_policies(blanks + [real] + blanks, f)
+    assert [r["Plan"] for r in load_policies(f)] == ["New Jeevan Anand"]
+    # an already-polluted file loads clean too
+    import json
+    (tmp_path / "old.json").write_text(json.dumps(blanks + [real]))
+    assert len(load_policies(str(tmp_path / "old.json"))) == 1

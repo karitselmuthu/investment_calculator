@@ -16,7 +16,7 @@ import json
 import os
 import shutil
 
-from .holdings import PORTFOLIO_COLUMNS
+from .holdings import PORTFOLIO_COLUMNS, is_blank_row
 
 _PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_STORE = os.path.join(_PROJECT_ROOT, "user_data", "lic_policies.json")
@@ -49,7 +49,7 @@ def load_policies(path: str | None = None) -> list[dict]:
         return []
     if not isinstance(data, list):
         return []
-    return [_normalise(r) for r in data if isinstance(r, dict)]
+    return [_normalise(r) for r in data if isinstance(r, dict) and not is_blank_row(r)]
 
 
 def backup_policies(path: str | None = None) -> str | None:
@@ -67,4 +67,4 @@ def save_policies(rows: list[dict], path: str | None = None) -> None:
     path = path or STORE_PATH
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
-        json.dump([_normalise(r) for r in rows], f, indent=2, ensure_ascii=False)
+        json.dump([_normalise(r) for r in rows if not is_blank_row(r)], f, indent=2, ensure_ascii=False)
