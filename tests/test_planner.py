@@ -40,3 +40,18 @@ def test_wealth_page_new_assets(tmp_path, monkeypatch):
     labels = [m.label for m in at.metric]
     assert "NPS monthly pension" in labels and "FDs" in labels
     assert at.metric[0].value != base  # the new account raised the projection
+
+
+def test_nav_holdings_math():
+    from wealth_engine.nav import _selfcheck as nav_check
+    nav_check()
+
+
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _offline_nav(monkeypatch):
+    """Keep page tests off the network: fake scheme list."""
+    import wealth_engine.nav as nav
+    monkeypatch.setattr(nav, "fetch_scheme_list", lambda: {"Fake Scheme": "x"})

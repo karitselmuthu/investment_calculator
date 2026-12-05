@@ -63,7 +63,7 @@ streamlit run app.py --server.port 8501
 | **Retirement Portfolio**   | [pages/4_Portfolio.py](pages/4_Portfolio.py)           | Combined PPF + PF + NPS + APY + LIC value every year up to retirement (2043) |
 | **PF (EPF) Calculator**    | [pages/5_PF_Calculator.py](pages/5_PF_Calculator.py)   | EPF corpus from employee + employer contributions (manual entry or **EPF passbook PDF upload**) |
 | **Ask the Rules**          | [pages/6_Ask_the_Rules.py](pages/6_Ask_the_Rules.py)   | AI Q&A over scheme rules (optional; needs the AI setup below)                |
-| **Wealth Analyser**        | [pages/8_Wealth_Analyser.py](pages/8_Wealth_Analyser.py) | Balances-only goal planner: enter today's balances + a target corpus, get the extra monthly saving required. Includes FDs, Sovereign Gold Bonds, an NPS monthly-pension estimate, and LIC policies with monthly / quarterly / annual premiums and a by-name web lookup. |
+| **Wealth Analyser**        | [pages/8_Wealth_Analyser.py](pages/8_Wealth_Analyser.py) | Balances-only goal planner: enter today's balances + a target corpus, get the extra monthly saving required. Includes FDs, Sovereign Gold Bonds, NPS units × live NAV (needs internet), an NPS monthly-pension estimate, and LIC policies with monthly / quarterly / annual premiums and a by-name web lookup. |
 | **LIC Policy Advisor**     | [pages/7_LIC_Policy_Advisor.py](pages/7_LIC_Policy_Advisor.py) | Look up an LIC plan **by name** for its benefits, sum assured & end-of-term (maturity) value. Searches the web by policy name only — never a personal policy number. Needs internet for the live search; falls back to a built-in reference table offline. |
 
 ## Optional AI features (fully local)

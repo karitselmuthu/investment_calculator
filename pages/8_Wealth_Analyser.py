@@ -15,6 +15,7 @@ from portfolio_engine.aggregator import (
 )
 from wealth_engine.planner import required_monthly
 from wealth_engine.assets import fd_value, sgb_value, nps_pension
+from wealth_engine.nav import ACCOUNTS, fetch_scheme_list, fetch_nav, holdings_values
 from nps_engine.projection import project_nps_value
 from common.rates import get_rate, VERIFIED_ON
 
@@ -145,6 +146,43 @@ np_months = n2.number_input("Months contributed so far", 0, 600, 1, key="w_np_m"
                             help="Balance is approximated as contribution × months (returns so far ignored).")
 np_return = n3.number_input("Expected return (%)", 0.0, value=10.0, step=0.5, key="w_np_r")
 
+st.markdown("**NPS holdings — units × live NAV** (optional). Rows here replace the typed Tier I value "
+            "and the MSF contribution × months estimate. Units are on your CRA statement; only the "
+            "scheme name is sent to the NAV service.")
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def _scheme_map():
+    return fetch_scheme_list()
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def _nav(code):
+    return fetch_nav(code)
+
+
+try:
+    scheme_map = _scheme_map()
+except Exception as _e:
+    scheme_map = {}
+    st.warning(f"NAV service unreachable ({_e}) — using the typed balances instead.")
+units_df = st.data_editor(
+    pd.DataFrame({"Account": pd.Series(dtype="str"), "Scheme": pd.Series(dtype="str"),
+                  "Units": pd.Series(dtype="float")}),
+    num_rows="dynamic", hide_index=True, use_container_width=True, key="w_units",
+    column_config={"Account": st.column_config.SelectboxColumn(options=list(ACCOUNTS)),
+                   "Scheme": st.column_config.SelectboxColumn(options=sorted(scheme_map) or [""]),
+                   "Units": st.column_config.NumberColumn(min_value=0.0, format="%.4f")})
+nav_totals, nav_details, nav_errors = holdings_values(units_df.to_dict("records"), scheme_map, _nav)
+for _msg in nav_errors:
+    st.warning(f"NAV lookup failed — {_msg}")
+if nav_details:
+    st.dataframe(pd.DataFrame(nav_details), hide_index=True, use_container_width=True)
+tier1_units_val, msf_units_val = nav_totals["Tier I"], nav_totals["MSF"]
+if tier1_units_val or msf_units_val:
+    st.caption(f"Balances now from units × NAV — Tier I: Rs {tier1_units_val:,.0f}, "
+               f"MSF: Rs {msf_units_val:,.0f}. NAVs are cached for an hour.")
+
 st.subheader("4. NPS pension at retirement")
 a1, a2, a3 = st.columns(3)
 annuity_pct = a1.number_input("Share of NPS corpus used to buy an annuity (%)", 0.0, 100.0, 20.0, 5.0,
@@ -179,9 +217,10 @@ def other_assets_value() -> tuple[float, float, float]:
               for _, r in sgb_df.iterrows()
               if pd.notna(r["Grams"]) and pd.notna(r["Issue price (Rs/gram)"]) and pd.notna(r["Maturity year"]))
     nps2 = 0.0
-    if np_monthly > 0:
+    msf_start = msf_units_val or np_monthly * np_months
+    if np_monthly > 0 or msf_start > 0:
         nps2 = project_nps_value(
-            current_value=np_monthly * np_months, base_date=today, projection_end_date=end,
+            current_value=msf_start, base_date=today, projection_end_date=end,
             monthly_contribution=np_monthly, annual_return_percent=np_return,
             stop_contribution_date=end).value
     return fd, sgb, nps2
@@ -200,7 +239,7 @@ def projection(extra: float):
         monthly_employer_to_pf=employer_pf_portion(pf_empr_in) if pf_split else pf_empr_in,
         annual_rate_percent=float(get_rate("EPF").rate_percent), stop_contribution_date=end),
         base_date=today)
-    nps = NPSSpec(current_value=nps_bal, base_date=today, monthly_contribution=nps_m,
+    nps = NPSSpec(current_value=tier1_units_val or nps_bal, base_date=today, monthly_contribution=nps_m,
                   annual_return_percent=nps_ret, stop_contribution_date=end)
     apy = None
     if apy_on:

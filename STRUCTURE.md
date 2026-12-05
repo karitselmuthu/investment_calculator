@@ -58,7 +58,8 @@ Investment_Calculator/
 │
 ├── wealth_engine/             # Wealth Analyser goal solving (pure math)
 │   ├── planner.py             #   required_monthly() — bisection over build_portfolio()
-│   └── assets.py              #   fd_value(), sgb_value(), nps_pension() — FD / SGB / NPS annuity maths
+│   ├── assets.py              #   fd_value(), sgb_value(), nps_pension() — FD / SGB / NPS annuity maths
+│   └── nav.py                 #   NPS units x live NAV: fetch_scheme_list(), fetch_nav(), holdings_values()
 │
 ├── common/                    # Shared utilities
 │   ├── rates.py               #   GovtRate + get_rate() (PPF/EPF gov. rates)
@@ -128,6 +129,7 @@ engine, and renders the returned dataclass with `pandas`/`plotly`.
 | APY projection             | [apy_engine/calculator.py](apy_engine/calculator.py) — `project_apy()` |
 | NPS projection & advice    | [nps_engine/projection.py](nps_engine/projection.py), [nps_engine/advisor.py](nps_engine/advisor.py) |
 | Combined portfolio         | [portfolio_engine/aggregator.py](portfolio_engine/aggregator.py) — `build_portfolio()` |
+| NPS units x NAV            | [wealth_engine/nav.py](wealth_engine/nav.py) — `holdings_values()` |
 | FD / SGB / NPS pension     | [wealth_engine/assets.py](wealth_engine/assets.py) — `fd_value()`, `sgb_value()`, `nps_pension()` |
 | Required monthly saving    | [wealth_engine/planner.py](wealth_engine/planner.py) — `required_monthly()` |
 | AI guardrails              | [common/guardrails.py](common/guardrails.py) — `redact_pii()`, `validate_llm_output()` |
@@ -181,6 +183,16 @@ accounts for them. An **NPS pension** block splits the combined NPS corpus into 
 annuity share (default 20%, the reported non-government minimum since PFRDA's Dec-2025 exit-rule change; use 40% for government subscribers; user-editable — verify against PFRDA's regulations) and
 estimates the monthly pension at an assumed annuity rate; the MSF account has its own annuity share (default 100%, since it is held only for pension), separate from the Tier I share. FD/SGB/NPS-account inputs
 are session-only (not persisted). All figures are pre-tax projections.
+
+**NPS units × NAV (implemented):** an optional table of (account, scheme, units)
+values each holding at the scheme's latest NAV from npsnav.in (the same source as
+the NPS Scheme Advisor, via `nps_engine.market_data`). Rows for **Tier I** replace
+the typed Tier I value; rows for **MSF** replace the contribution × months
+estimate of the MSF starting balance. Only the scheme name/code is sent; units
+stay local. The scheme list (~300 schemes, including Tier II and the named
+equity/balanced funds) and NAVs are cached for an hour; if the service is
+unreachable the page warns and falls back to the typed balances. The NAV service
+does not label which schemes are MSF — pick the scheme named on your statement.
 
 ### Data flow (portfolio)
 
