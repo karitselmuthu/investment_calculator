@@ -60,7 +60,13 @@ st.caption("Each policy can have a different premium frequency and a different o
 if "w_lic_rows" not in st.session_state:
     st.session_state["w_lic_rows"] = load_policies()
 seed = pd.DataFrame(st.session_state["w_lic_rows"] or [{}], columns=PORTFOLIO_COLUMNS)
-seed["Premium frequency"] = seed["Premium frequency"].fillna("Annual")
+# An empty/partial table comes out all-float; give each column the dtype its editor type needs.
+_TEXT_COLS = ["Policy no. (label only)", "Plan", "Premium frequency"]
+for _c in PORTFOLIO_COLUMNS:
+    if _c in _TEXT_COLS:
+        seed[_c] = seed[_c].fillna("Annual" if _c == "Premium frequency" else "").astype(str)
+    else:
+        seed[_c] = pd.to_numeric(seed[_c], errors="coerce").astype(float)
 edited = st.data_editor(
     seed, num_rows="dynamic", hide_index=True, use_container_width=True, key="w_lic_editor",
     column_config={
