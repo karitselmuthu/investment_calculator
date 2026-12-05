@@ -171,7 +171,9 @@ calls `lookup_policy()` by **plan name only** and shows registry terms + web
 sources. The web returns plan *terms*, not a personal bonus-inclusive maturity
 amount, so that figure is still typed in from the LIC illustration. Policies are
 saved to the git-ignored `user_data/lic_policies.json` (shared with the
-Portfolio page); old saved files load unchanged.
+Portfolio page); old saved files load unchanged. With nothing saved, the table starts
+with `DEFAULT_LIC_ROWS` (the user's two plans: Jeevan Utsav, half-yearly premium, and
+New Jeevan Anand, annual premium); amounts are filled in by the user.
 
 **Other investments (implemented):** the page also takes **FDs** (amount + rate,
 quarterly compounding, assumed rolled over), **Sovereign Gold Bonds** (grams, issue
