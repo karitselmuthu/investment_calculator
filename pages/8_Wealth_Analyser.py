@@ -2,8 +2,9 @@ import streamlit as st
 import pandas as pd
 from datetime import date
 
-from lic_engine.holdings import policy_from_row, PORTFOLIO_COLUMNS, FREQUENCIES, DEFAULT_LIC_ROWS
-from lic_engine.store import load_policies, save_policies
+from lic_engine.holdings import (policy_from_row, PORTFOLIO_COLUMNS, FREQUENCIES, DEFAULT_LIC_ROWS,
+                                 keep_only)
+from lic_engine.store import load_policies, save_policies, backup_policies
 from lic_engine.advisor import lookup_policy
 from lic_engine.privacy import PolicyNumberError
 
@@ -62,6 +63,16 @@ st.caption("Each policy can have a different premium frequency and a different o
            "shared with the Portfolio page. The *Policy no.* is a label only — never sent anywhere.")
 if "w_lic_rows" not in st.session_state:
     st.session_state["w_lic_rows"] = load_policies()
+if st.button("Keep only my two policies (Jeevan Utsav & New Jeevan Anand)",
+             help="Drops every other row, including blank and test rows, and sets Utsav to "
+                  "half-yearly and Jeevan Anand to yearly premiums. Your saved file is copied to "
+                  "lic_policies.json.bak first."):
+    kept = keep_only(st.session_state["w_lic_rows"])
+    backup_policies()
+    save_policies(kept)
+    st.session_state["w_lic_rows"] = kept
+    st.session_state.pop("w_lic_editor", None)  # drop the table's old edit state
+    st.rerun()
 seed = pd.DataFrame(st.session_state["w_lic_rows"] or DEFAULT_LIC_ROWS, columns=PORTFOLIO_COLUMNS)
 # An empty/partial table comes out all-float; give each column the dtype its editor type needs.
 _TEXT_COLS = ["Policy no. (label only)", "Plan", "Premium frequency"]

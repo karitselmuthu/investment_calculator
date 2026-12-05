@@ -14,6 +14,7 @@ what is saved here drops straight into the Portfolio data-editor and the
 
 import json
 import os
+import shutil
 
 from .holdings import PORTFOLIO_COLUMNS
 
@@ -49,6 +50,16 @@ def load_policies(path: str | None = None) -> list[dict]:
     if not isinstance(data, list):
         return []
     return [_normalise(r) for r in data if isinstance(r, dict)]
+
+
+def backup_policies(path: str | None = None) -> str | None:
+    """Copy the saved file to ``<path>.bak`` (replacing an older backup). Returns
+    the backup path, or ``None`` if there was nothing to back up."""
+    path = path or STORE_PATH
+    if not os.path.exists(path):
+        return None
+    shutil.copy2(path, path + ".bak")
+    return path + ".bak"
 
 
 def save_policies(rows: list[dict], path: str | None = None) -> None:

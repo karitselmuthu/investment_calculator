@@ -56,3 +56,38 @@ def _offline_nav(monkeypatch):
     """Keep page tests off the network: fake scheme list."""
     import wealth_engine.nav as nav
     monkeypatch.setattr(nav, "fetch_scheme_list", lambda: {"Fake Scheme": "x"})
+
+
+_JUNK_AND_REAL = [
+    {},
+    {"Plan": "Jeevan Anand Plan 149", "Sum assured (Rs)": 100000, "Maturity year": 2028},
+    {"Plan": "Jeevan Utsav Plan 871", "Sum assured (Rs)": 1000000,
+     "Annual income (Rs, optional)": 100000, "Income start year": 2030},
+    {"Plan": "New Jeevan Anand Plan 815", "Sum assured (Rs)": 1600000, "Maturity year": 2032},
+]
+
+
+def test_keep_only_my_two_policies():
+    from lic_engine.holdings import keep_only
+    out = keep_only(_JUNK_AND_REAL)
+    assert [r["Plan"] for r in out] == ["Jeevan Utsav Plan 871", "New Jeevan Anand Plan 815"]
+    assert [r["Premium frequency"] for r in out] == ["Half-yearly", "Annual"]
+    # a wanted plan with no row is added from the defaults
+    out2 = keep_only([_JUNK_AND_REAL[3]])
+    assert [r["Plan"] for r in out2] == ["Jeevan Utsav", "New Jeevan Anand Plan 815"]
+
+
+def test_keep_only_button_backs_up_and_saves(tmp_path, monkeypatch):
+    import json
+    import lic_engine.store as store
+    from streamlit.testing.v1 import AppTest
+    f = tmp_path / "lic.json"
+    original = json.dumps(_JUNK_AND_REAL)
+    f.write_text(original)
+    monkeypatch.setattr(store, "STORE_PATH", str(f))
+    at = AppTest.from_file("pages/8_Wealth_Analyser.py", default_timeout=60).run()
+    next(b for b in at.button if b.label.startswith("Keep only my two policies")).click().run()
+    assert not at.exception, at.exception
+    saved = json.loads(f.read_text())
+    assert [r["Plan"] for r in saved] == ["Jeevan Utsav Plan 871", "New Jeevan Anand Plan 815"]
+    assert (tmp_path / "lic.json.bak").read_text() == original  # backup is the untouched original

@@ -173,7 +173,10 @@ amount, so that figure is still typed in from the LIC illustration. Policies are
 saved to the git-ignored `user_data/lic_policies.json` (shared with the
 Portfolio page); old saved files load unchanged. With nothing saved, the table starts
 with `DEFAULT_LIC_ROWS` (the user's two plans: Jeevan Utsav, half-yearly premium, and
-New Jeevan Anand, annual premium); amounts are filled in by the user.
+New Jeevan Anand, annual premium); amounts are filled in by the user. A **Keep only my two policies** button
+(`keep_only()` + `store.backup_policies()`) drops every other row — blank and test rows
+included — sets the two frequencies, and first copies the saved file to
+`user_data/lic_policies.json.bak`.
 
 **Other investments (implemented):** the page also takes **FDs** (amount + rate,
 quarterly compounding, assumed rolled over), **Sovereign Gold Bonds** (grams, issue

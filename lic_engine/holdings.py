@@ -191,6 +191,27 @@ def policy_from_row(row: dict) -> LICPortfolioPolicy | None:
     )
 
 
+# (keyword found in the Plan name, premium frequency) for the user's two policies.
+MY_POLICIES = [("utsav", "Half-yearly"), ("new jeevan anand", "Annual")]
+
+
+def keep_only(rows: list[dict], wanted=MY_POLICIES) -> list[dict]:
+    """Reduce ``rows`` to one row per wanted plan, with its premium frequency set.
+
+    A plan is matched by keyword in the Plan name (case-insensitive); if several
+    rows match, the first one that parses as a real policy wins. A wanted plan
+    with no row is added from ``DEFAULT_LIC_ROWS``. Everything else is dropped.
+    """
+    out = []
+    for key, freq in wanted:
+        cands = [r for r in rows if key in str(r.get("Plan") or "").lower()]
+        best = next((r for r in cands if policy_from_row(r)), cands[0] if cands else None)
+        if best is None:
+            best = next(d for d in DEFAULT_LIC_ROWS if key in d["Plan"].lower())
+        out.append({**best, "Premium frequency": freq})
+    return out
+
+
 def _selfcheck() -> None:
     p = policy_from_row({"Sum assured (Rs)": 500000, "Maturity year": 2040,
                          "Premium (Rs, optional)": 3000, "Premium frequency": "quarterly",
