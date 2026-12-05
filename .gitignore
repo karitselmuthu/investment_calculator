@@ -16,6 +16,11 @@ chroma_db/
 # Personal saved data (your own LIC policies for the portfolio) — never committed
 user_data/
 
+# Screenshots of your own policy details (LIC app) — personal, never committed
+*.jpeg
+*.jpg
+WhatsApp Image*
+
 # OS / editor
 .DS_Store
 .idea/
