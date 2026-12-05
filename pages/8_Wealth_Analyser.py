@@ -14,6 +14,8 @@ from portfolio_engine.aggregator import (
     PPFSpec, PFSpec, NPSSpec, APYSpec, LICSpec, build_portfolio, RETIREMENT_YEAR,
 )
 from wealth_engine.planner import required_monthly
+from wealth_engine.assets import fd_value, sgb_value, nps_pension
+from nps_engine.projection import project_nps_value
 from common.rates import get_rate, VERIFIED_ON
 
 st.set_page_config(page_title="Wealth Analyser", page_icon="\U0001F4B0", layout="wide")
@@ -112,7 +114,44 @@ with st.expander("Look up a plan's benefits on the web (by plan name only)"):
             st.caption(res.web_note + " The web gives plan *terms*, not your personal bonus-inclusive "
                        "maturity amount — copy that from your LIC illustration into the table.")
 
-st.subheader("3. Goal")
+st.subheader("3. Other investments")
+st.caption("Fixed deposits, Sovereign Gold Bonds (SGB) and a newer NPS pension account. "
+           "Entered each session — not saved to disk.")
+st.markdown("**Fixed deposits** — assumed rolled over at the same rate, compounded quarterly.")
+fd_df = st.data_editor(
+    pd.DataFrame({"FD name": pd.Series(dtype="str"), "Amount today (Rs)": pd.Series(dtype="float"),
+                  "Rate (%)": pd.Series(dtype="float")}),
+    num_rows="dynamic", hide_index=True, use_container_width=True, key="w_fd",
+    column_config={"Amount today (Rs)": st.column_config.NumberColumn(min_value=0.0, format="%.0f"),
+                   "Rate (%)": st.column_config.NumberColumn(min_value=0.0, max_value=20.0, format="%.2f")})
+st.markdown("**Sovereign Gold Bonds** — 2.5% p.a. coupon on issue price + gold price growth; redeemed at maturity.")
+g1, g2 = st.columns(2)
+gold_today = g1.number_input("Gold price today (Rs/gram) — enter the current rate", 0.0, value=10000.0,
+                             step=100.0, key="w_gold")
+gold_growth = g2.number_input("Assumed gold price growth (% p.a.)", 0.0, value=6.0, step=0.5, key="w_gold_g")
+sgb_df = st.data_editor(
+    pd.DataFrame({"Grams": pd.Series(dtype="float"), "Issue price (Rs/gram)": pd.Series(dtype="float"),
+                  "Maturity year": pd.Series(dtype="float")}),
+    num_rows="dynamic", hide_index=True, use_container_width=True, key="w_sgb",
+    column_config={"Grams": st.column_config.NumberColumn(min_value=0.0, format="%.1f"),
+                   "Issue price (Rs/gram)": st.column_config.NumberColumn(min_value=0.0, format="%.0f"),
+                   "Maturity year": st.column_config.NumberColumn(min_value=2026, max_value=2060, step=1, format="%d")})
+st.markdown("**NPS pension account** (separate from the Tier I above)")
+n1, n2, n3 = st.columns(3)
+np_monthly = n1.number_input("Monthly contribution (Rs)", 0.0, value=0.0, step=500.0, key="w_np_c")
+np_months = n2.number_input("Months contributed so far", 0, 600, 1, key="w_np_m",
+                            help="Balance is approximated as contribution × months (returns so far ignored).")
+np_return = n3.number_input("Expected return (%)", 0.0, value=10.0, step=0.5, key="w_np_r")
+
+st.subheader("4. NPS pension at retirement")
+a1, a2 = st.columns(2)
+annuity_pct = a1.number_input("Share of NPS corpus used to buy an annuity (%)", 0.0, 100.0, 40.0, 5.0,
+                              key="w_ann_pct", help="Minimum depends on current PFRDA exit rules — check "
+                              "the latest before relying on this.")
+annuity_rate = a2.number_input("Annuity rate (% p.a.)", 0.0, value=6.0, step=0.25, key="w_ann_rate",
+                               help="Assumption; actual annuity rates vary by provider.")
+
+st.subheader("5. Goal")
 c1, c2, c3 = st.columns(3)
 retire_year = c1.number_input("Retirement year (March year-end)", today.year + 1, 2060,
                               RETIREMENT_YEAR, key="w_ret")
@@ -122,7 +161,26 @@ vehicle = c3.selectbox("Put the extra saving into", ["NPS", "PPF"], key="w_veh",
 
 
 # ---------------------------------------------------------------- Engine ----
-def final_total(extra: float) -> float:
+def other_assets_value() -> tuple[float, float, float]:
+    """(FD, SGB, NPS pension account) values at the retirement year-end."""
+    end = date(int(retire_year), 3, 31)
+    yrs = (end - today).days / 365.25
+    fd = sum(fd_value(float(r["Amount today (Rs)"]), float(r["Rate (%)"]), yrs)
+             for _, r in fd_df.iterrows() if pd.notna(r["Amount today (Rs)"]) and pd.notna(r["Rate (%)"]))
+    sgb = sum(sgb_value(float(r["Grams"]), float(r["Issue price (Rs/gram)"]), gold_today, gold_growth,
+                        float(r["Maturity year"]) - today.year, yrs)
+              for _, r in sgb_df.iterrows()
+              if pd.notna(r["Grams"]) and pd.notna(r["Issue price (Rs/gram)"]) and pd.notna(r["Maturity year"]))
+    nps2 = 0.0
+    if np_monthly > 0:
+        nps2 = project_nps_value(
+            current_value=np_monthly * np_months, base_date=today, projection_end_date=end,
+            monthly_contribution=np_monthly, annual_return_percent=np_return,
+            stop_contribution_date=end).value
+    return fd, sgb, nps2
+
+
+def projection(extra: float):
     ppf_m = ppf_cont + (extra if vehicle == "PPF" else 0.0)
     nps_m = nps_cont + (extra if vehicle == "NPS" else 0.0)
     end = date(int(retire_year), 3, 31)
@@ -146,7 +204,11 @@ def final_total(extra: float) -> float:
             base_date=today, assumed_return_percent=float(get_rate("APY").rate_percent))
     res = build_portfolio([end], ppf_spec=ppf, pf_spec=pf, nps_spec=nps, apy_spec=apy,
                           lic_spec=lic_spec)
-    return res.rows[-1].total
+    return res.rows[-1]
+
+
+def final_total(extra: float) -> float:
+    return projection(extra).total + sum(other_assets_value())
 
 
 # --------------------------------------------------------------- Results ----
@@ -179,4 +241,16 @@ if st.button("Analyse", type="primary"):
             "Premiums still to pay (Rs)": round(p.premiums_remaining(today.year)),
             f"Value by {int(retire_year)} (Rs)": round(p.value_at(end)),
         } for p in lic_policies]), hide_index=True, use_container_width=True)
+    fd_v, sgb_v, nps2_v = other_assets_value()
+    nps_total = projection(need or 0.0).nps + nps2_v
+    lump, pension = nps_pension(nps_total, annuity_pct, annuity_rate)
+    st.markdown("**Other investments & NPS pension at retirement**")
+    o1, o2, o3, o4 = st.columns(4)
+    o1.metric("FDs", f"Rs {fd_v:,.0f}")
+    o2.metric("Sovereign Gold Bonds", f"Rs {sgb_v:,.0f}")
+    o3.metric("NPS corpus (all accounts)", f"Rs {nps_total:,.0f}",
+              help="Includes the extra monthly saving if it goes to NPS.")
+    o4.metric("NPS monthly pension", f"Rs {pension:,.0f}",
+              help=f"{annuity_pct:.0f}% of corpus into an annuity at {annuity_rate}%; "
+                   f"lump sum Rs {lump:,.0f}.")
     st.caption("Projection only — assumes the rates above stay constant; NPS return is market-linked.")

@@ -57,7 +57,8 @@ Investment_Calculator/
 │   └── aggregator.py          #   build_portfolio(), MILESTONE_YEARS, *Spec types
 │
 ├── wealth_engine/             # Wealth Analyser goal solving (pure math)
-│   └── planner.py             #   required_monthly() — bisection over build_portfolio()
+│   ├── planner.py             #   required_monthly() — bisection over build_portfolio()
+│   └── assets.py              #   fd_value(), sgb_value(), nps_pension() — FD / SGB / NPS annuity maths
 │
 ├── common/                    # Shared utilities
 │   ├── rates.py               #   GovtRate + get_rate() (PPF/EPF gov. rates)
@@ -127,6 +128,7 @@ engine, and renders the returned dataclass with `pandas`/`plotly`.
 | APY projection             | [apy_engine/calculator.py](apy_engine/calculator.py) — `project_apy()` |
 | NPS projection & advice    | [nps_engine/projection.py](nps_engine/projection.py), [nps_engine/advisor.py](nps_engine/advisor.py) |
 | Combined portfolio         | [portfolio_engine/aggregator.py](portfolio_engine/aggregator.py) — `build_portfolio()` |
+| FD / SGB / NPS pension     | [wealth_engine/assets.py](wealth_engine/assets.py) — `fd_value()`, `sgb_value()`, `nps_pension()` |
 | Required monthly saving    | [wealth_engine/planner.py](wealth_engine/planner.py) — `required_monthly()` |
 | AI guardrails              | [common/guardrails.py](common/guardrails.py) — `redact_pii()`, `validate_llm_output()` |
 | Local LLM client           | [common/llm.py](common/llm.py) — `is_available()`, `generate()`, `explain_ppf()` |
@@ -168,6 +170,17 @@ sources. The web returns plan *terms*, not a personal bonus-inclusive maturity
 amount, so that figure is still typed in from the LIC illustration. Policies are
 saved to the git-ignored `user_data/lic_policies.json` (shared with the
 Portfolio page); old saved files load unchanged.
+
+**Other investments (implemented):** the page also takes **FDs** (amount + rate,
+quarterly compounding, assumed rolled over), **Sovereign Gold Bonds** (grams, issue
+price, maturity year; 2.5% coupon + an assumed gold-price growth; the *gold price
+today* is a typed input, not fetched) and a **separate NPS pension account**
+(monthly contribution + months contributed so far). Their values at the retirement
+year are added to `build_portfolio()`'s total inside `final_total()`, so the solver
+accounts for them. An **NPS pension** block splits the combined NPS corpus into an
+annuity share (default 40%, user-editable — check current PFRDA exit rules) and
+estimates the monthly pension at an assumed annuity rate. FD/SGB/NPS-account inputs
+are session-only (not persisted). All figures are pre-tax projections.
 
 ### Data flow (portfolio)
 
