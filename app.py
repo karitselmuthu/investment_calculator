@@ -9,6 +9,7 @@ st.markdown(
     "- **APY Calculator** — Atal Pension Yojana corpus & guaranteed pension projection\n"
     "- **PF (EPF) Calculator** — provident-fund corpus from employee + employer contributions\n"
     "- **Retirement Portfolio** — combined PPF + PF + NPS + APY + LIC value every year to retirement (2043)\n"
+    "- **Wealth Analyser** — today's balances + a target corpus → extra monthly saving needed\n"
     "- **LIC Policy Advisor** — look up an LIC plan by name for its benefits, sum assured & maturity value"
 )
 st.caption(

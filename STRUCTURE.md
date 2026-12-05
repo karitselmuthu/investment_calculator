@@ -20,7 +20,8 @@ Investment_Calculator/
 │   ├── 4_Portfolio.py         #   Combined retirement portfolio UI
 │   ├── 5_PF_Calculator.py     #   EPF corpus UI
 │   ├── 6_Ask_the_Rules.py     #   AI Q&A over scheme rules (RAG)
-│   └── 7_LIC_Policy_Advisor.py#   LIC plan benefits/sum-assured/maturity lookup (by name, web-augmented)
+│   ├── 7_LIC_Policy_Advisor.py#   LIC plan benefits/sum-assured/maturity lookup (by name, web-augmented)
+│   └── 8_Wealth_Analyser.py   #   Balances-only (no PDFs) goal planner: extra monthly saving to hit a target
 │
 ├── ppf_engine/                # Public Provident Fund logic
 │   ├── models.py              #   Transaction, FY helpers, maturity-date math
@@ -54,6 +55,9 @@ Investment_Calculator/
 │
 ├── portfolio_engine/          # Cross-scheme aggregation
 │   └── aggregator.py          #   build_portfolio(), MILESTONE_YEARS, *Spec types
+│
+├── wealth_engine/             # Wealth Analyser goal solving (pure math)
+│   └── planner.py             #   required_monthly() — bisection over build_portfolio()
 │
 ├── common/                    # Shared utilities
 │   ├── rates.py               #   GovtRate + get_rate() (PPF/EPF gov. rates)
@@ -123,6 +127,7 @@ engine, and renders the returned dataclass with `pandas`/`plotly`.
 | APY projection             | [apy_engine/calculator.py](apy_engine/calculator.py) — `project_apy()` |
 | NPS projection & advice    | [nps_engine/projection.py](nps_engine/projection.py), [nps_engine/advisor.py](nps_engine/advisor.py) |
 | Combined portfolio         | [portfolio_engine/aggregator.py](portfolio_engine/aggregator.py) — `build_portfolio()` |
+| Required monthly saving    | [wealth_engine/planner.py](wealth_engine/planner.py) — `required_monthly()` |
 | AI guardrails              | [common/guardrails.py](common/guardrails.py) — `redact_pii()`, `validate_llm_output()` |
 | Local LLM client           | [common/llm.py](common/llm.py) — `is_available()`, `generate()`, `explain_ppf()` |
 | RAG retrieval / answer     | [rag/retriever.py](rag/retriever.py) — `search()`, `answer()` |
@@ -141,6 +146,20 @@ PDF upload / form input
         ▼
   pages/*.py  ──> pandas table + plotly chart
 ```
+
+### Wealth Analyser (in progress — branch `wealth-analyser`)
+
+[pages/8_Wealth_Analyser.py](pages/8_Wealth_Analyser.py) takes **today's balances**
+instead of statements: PPF/PF/NPS/APY balance + current monthly contribution, a
+retirement year and a target corpus. It wraps `build_portfolio()` in a closure
+`final_total(extra_monthly)` and `required_monthly()` bisects for the smallest
+extra monthly saving (into NPS or PPF) that reaches the target.
+
+**Planned next — LIC (built last):** each policy gets a premium amount and a
+frequency (monthly / quarterly / annual) normalised to a yearly cash flow, and
+its plan-specific outcome (maturity benefit, bonus, term) is looked up on the
+web by plan name via [lic_engine/](lic_engine/) (never a policy number), shown
+with its source and editable before use. Not implemented yet.
 
 ### Data flow (portfolio)
 

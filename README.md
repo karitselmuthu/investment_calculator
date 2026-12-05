@@ -14,6 +14,7 @@ Covers **PPF**, **EPF/PF**, **NPS (Tier I)** and **APY**, plus a combined
 - **APY Calculator** — Atal Pension Yojana corpus & guaranteed-pension projection
 - **PF (EPF) Calculator** — EPF corpus from employee + employer contributions
 - **Retirement Portfolio** — combined PPF + PF + NPS + APY + LIC value every year up to retirement (2043, age 60)
+- **Wealth Analyser** *(new, in progress)* — enter today's balances (no statements) and a target corpus; get the extra monthly saving needed. LIC premium frequency + web-looked-up outcomes come last
 - **LIC Policy Advisor** — look up an LIC plan **by name** for its benefits, sum assured & end-of-term (maturity) value, and add your own policies to the portfolio (searches the web by policy name only — never a personal policy number)
 - **AI (optional, fully local)** — an "Explain this projection" button and an **Ask the Rules** Q&A page, powered by a local LLM ([Ollama](https://ollama.com)) with PII redaction and anti-hallucination guardrails. No cloud, no API keys.
 
@@ -79,6 +80,7 @@ pf_engine/        # EPF/PF logic
 apy_engine/       # APY logic
 nps_engine/       # NPS logic + live market data + advisor
 portfolio_engine/ # Combines all schemes into one projection
+wealth_engine/    # Goal solver: required monthly saving (Wealth Analyser)
 common/           # Government rates + PDF decryption + AI (config/guardrails/llm)
 rag/              # Optional: retrieval-augmented Q&A (ingest + retriever)
 knowledge/        # Scheme-rule docs that feed the RAG index
