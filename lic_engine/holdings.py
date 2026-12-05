@@ -43,7 +43,13 @@ PORTFOLIO_COLUMNS = [
     "Expected maturity value (Rs, optional)",
     "Annual income (Rs, optional)",
     "Income start year",
+    "Premium (Rs, optional)",
+    "Premium frequency",
+    "Premium paid until (year)",
 ]
+
+# Premium instalments per year for each payment frequency.
+FREQUENCIES = {"Monthly": 12, "Quarterly": 4, "Annual": 1}
 
 
 @dataclass
@@ -57,6 +63,26 @@ class LICPortfolioPolicy:
     # --- Income-type policies (e.g. Jeevan Utsav) ---
     annual_income: float = 0.0                 # Guaranteed income paid each year
     income_start_year: int | None = None       # First year the income is received
+    # --- Premium outflow (what you pay in), per instalment ---
+    premium: float = 0.0
+    frequency: str = "Annual"                  # key of FREQUENCIES
+    premium_end_year: int | None = None        # last financial-year-end (31 Mar) a premium is paid
+
+    @property
+    def annual_premium(self) -> float:
+        return self.premium * FREQUENCIES.get(self.frequency, 1)
+
+    def monthly_premium_in(self, year: int) -> float:
+        """Monthly-equivalent premium still being paid in calendar ``year``."""
+        if self.premium_end_year is not None and year > self.premium_end_year:
+            return 0.0
+        return self.annual_premium / 12
+
+    def premiums_remaining(self, from_year: int) -> float:
+        """Total premiums still to pay from ``from_year`` through the paying term."""
+        if self.premium_end_year is None:
+            return 0.0
+        return self.annual_premium * max(0, self.premium_end_year - from_year + 1)
 
     @property
     def is_income(self) -> bool:
@@ -134,6 +160,12 @@ def policy_from_row(row: dict) -> LICPortfolioPolicy | None:
     income = _num(row.get("Annual income (Rs, optional)")) or 0.0
     income_start = _num(row.get("Income start year"))
 
+    premium = _num(row.get("Premium (Rs, optional)")) or 0.0
+    freq = str(row.get("Premium frequency") or "Annual").strip().title()
+    if freq not in FREQUENCIES:
+        freq = "Annual"
+    prem_end = _num(row.get("Premium paid until (year)"))
+
     has_maturity = mat_year is not None and (sa > 0 or (exp or 0) > 0)
     has_income = income > 0 and income_start is not None
     if not (has_maturity or has_income):
@@ -147,4 +179,24 @@ def policy_from_row(row: dict) -> LICPortfolioPolicy | None:
         expected_maturity_value=exp if exp and exp > 0 else None,
         annual_income=income if has_income else 0.0,
         income_start_year=int(income_start) if has_income else None,
+        premium=premium,
+        frequency=freq,
+        premium_end_year=int(prem_end) if prem_end is not None else None,
     )
+
+
+def _selfcheck() -> None:
+    p = policy_from_row({"Sum assured (Rs)": 500000, "Maturity year": 2040,
+                         "Premium (Rs, optional)": 3000, "Premium frequency": "quarterly",
+                         "Premium paid until (year)": 2034})
+    assert p.annual_premium == 12000 and p.monthly_premium_in(2030) == 1000
+    assert p.monthly_premium_in(2035) == 0.0 and p.premiums_remaining(2030) == 60000
+    m = policy_from_row({"Sum assured (Rs)": 1, "Maturity year": 2040,
+                         "Premium (Rs, optional)": 500, "Premium frequency": "Monthly"})
+    assert m.annual_premium == 6000 and m.premiums_remaining(2030) == 0.0
+    assert p.value_at(date(2040, 3, 31)) == 500000 and p.value_at(date(2039, 3, 31)) == 0
+
+
+if __name__ == "__main__":
+    _selfcheck()
+    print("ok")

@@ -1,11 +1,17 @@
 import streamlit as st
+import pandas as pd
 from datetime import date
+
+from lic_engine.holdings import policy_from_row, PORTFOLIO_COLUMNS, FREQUENCIES
+from lic_engine.store import load_policies, save_policies
+from lic_engine.advisor import lookup_policy
+from lic_engine.privacy import PolicyNumberError
 
 from ppf_engine.models import Transaction
 from pf_engine.models import PFAccount, employer_pf_portion
 from apy_engine.models import APYAccount, APYContribution, PENSION_SLABS, monthly_contribution
 from portfolio_engine.aggregator import (
-    PPFSpec, PFSpec, NPSSpec, APYSpec, build_portfolio, RETIREMENT_YEAR,
+    PPFSpec, PFSpec, NPSSpec, APYSpec, LICSpec, build_portfolio, RETIREMENT_YEAR,
 )
 from wealth_engine.planner import required_monthly
 from common.rates import get_rate, VERIFIED_ON
@@ -14,8 +20,7 @@ st.set_page_config(page_title="Wealth Analyser", page_icon="\U0001F4B0", layout=
 st.title("Wealth Analyser")
 st.write("Enter **today's balances** — no statements needed. Set a target corpus and "
          "the app tells you the extra monthly saving required to reach it.")
-st.caption(f"Default rates are government figures verified on {VERIFIED_ON:%d-%b-%Y}. "
-           "LIC policies (premium frequency + web-looked-up outcomes) are coming in the next step.")
+st.caption(f"Default rates are government figures verified on {VERIFIED_ON:%d-%b-%Y}.")
 
 today = date.today()
 
@@ -48,7 +53,60 @@ apy_age = c3.number_input("APY entry age", 18, 40, 30, key="w_apy_a", disabled=n
 apy_bal = c4.number_input("APY corpus today (Rs)", 0.0, value=0.0, step=1000.0,
                           key="w_apy_b", disabled=not apy_on)
 
-st.subheader("2. Goal")
+st.subheader("2. LIC policies")
+st.caption("Each policy can have a different premium frequency and a different outcome "
+           "(maturity lump sum or yearly income). Saved locally in `user_data/` (git-ignored), "
+           "shared with the Portfolio page. The *Policy no.* is a label only — never sent anywhere.")
+if "w_lic_rows" not in st.session_state:
+    st.session_state["w_lic_rows"] = load_policies()
+seed = pd.DataFrame(st.session_state["w_lic_rows"] or [{}], columns=PORTFOLIO_COLUMNS)
+seed["Premium frequency"] = seed["Premium frequency"].fillna("Annual")
+edited = st.data_editor(
+    seed, num_rows="dynamic", hide_index=True, use_container_width=True, key="w_lic_editor",
+    column_config={
+        "Policy no. (label only)": st.column_config.TextColumn(help="Local label; never networked."),
+        "Plan": st.column_config.TextColumn(help="Plan name, e.g. Jeevan Labh — used for the web lookup."),
+        "Sum assured (Rs)": st.column_config.NumberColumn(min_value=0.0, format="%.0f"),
+        "Maturity year": st.column_config.NumberColumn(min_value=2026, max_value=2075, step=1, format="%d"),
+        "Expected maturity value (Rs, optional)": st.column_config.NumberColumn(
+            min_value=0.0, format="%.0f", help="From your LIC illustration (SA + bonuses). Blank = Sum Assured only."),
+        "Annual income (Rs, optional)": st.column_config.NumberColumn(min_value=0.0, format="%.0f"),
+        "Income start year": st.column_config.NumberColumn(min_value=2026, max_value=2075, step=1, format="%d"),
+        "Premium (Rs, optional)": st.column_config.NumberColumn(
+            min_value=0.0, format="%.0f", help="Amount per instalment."),
+        "Premium frequency": st.column_config.SelectboxColumn(options=list(FREQUENCIES)),
+        "Premium paid until (year)": st.column_config.NumberColumn(
+            min_value=2026, max_value=2075, step=1, format="%d", help="Last year a premium is paid."),
+    },
+)
+lic_rows = edited.to_dict("records")
+lic_policies = [p for p in (policy_from_row(r) for r in lic_rows) if p]
+st.session_state["w_lic_rows"] = lic_rows
+if lic_policies:
+    save_policies(lic_rows)  # only when real policies exist, so a blank row never wipes the file
+lic_spec = LICSpec(policies=lic_policies) if lic_policies else None
+
+with st.expander("Look up a plan's benefits on the web (by plan name only)"):
+    names = sorted({str(r.get("Plan")).strip() for r in lic_rows if str(r.get("Plan") or "").strip()})
+    plan = st.selectbox("Plan", names) if names else None
+    if not names:
+        st.info("Add a plan name in the table above first.")
+    elif st.button("Look up"):
+        try:
+            with st.spinner("Searching…"):
+                res = lookup_policy(plan)
+        except PolicyNumberError as e:
+            st.error(str(e))
+        else:
+            if res.matched:
+                st.markdown(f"**{res.matched.name}** — {res.matched.category}")
+                st.write("**Maturity benefit:** " + res.matched.maturity_benefit)
+            for s in res.sources[:4]:
+                st.markdown(f"- [{s.title}]({s.url})")
+            st.caption(res.web_note + " The web gives plan *terms*, not your personal bonus-inclusive "
+                       "maturity amount — copy that from your LIC illustration into the table.")
+
+st.subheader("3. Goal")
 c1, c2, c3 = st.columns(3)
 retire_year = c1.number_input("Retirement year (March year-end)", today.year + 1, 2060,
                               RETIREMENT_YEAR, key="w_ret")
@@ -80,7 +138,8 @@ def final_total(extra: float) -> float:
             pension_slab=apy_slab, entry_age=apy_age, current_corpus=apy_bal,
             contributions=[APYContribution(today, presc)], statement_from=today),
             base_date=today, assumed_return_percent=float(get_rate("APY").rate_percent))
-    res = build_portfolio([end], ppf_spec=ppf, pf_spec=pf, nps_spec=nps, apy_spec=apy)
+    res = build_portfolio([end], ppf_spec=ppf, pf_spec=pf, nps_spec=nps, apy_spec=apy,
+                          lic_spec=lic_spec)
     return res.rows[-1].total
 
 
@@ -97,8 +156,21 @@ if st.button("Analyse", type="primary"):
                    "Lower the target, move the retirement year out, or switch vehicle.")
     else:
         m3.metric("Extra monthly needed", f"Rs {need:,.0f}")
-        total_month = ppf_cont + pf_emp + nps_cont + need
+        lic_month = sum(p.monthly_premium_in(today.year) for p in lic_policies)
+        total_month = ppf_cont + pf_emp + nps_cont + lic_month + need
         st.success(f"Keep your current contributions and add Rs {need:,.0f}/month to {vehicle}. "
                    f"Your own monthly savings would be about Rs {total_month:,.0f} "
-                   "(PPF + EPF employee share + NPS + extra; excludes employer share and APY).")
+                   f"(PPF + EPF employee share + NPS + LIC premiums Rs {lic_month:,.0f} + extra; "
+                   "excludes employer share and APY).")
+    if lic_policies:
+        end = date(int(retire_year), 3, 31)
+        st.markdown("**LIC policies**")
+        st.dataframe(pd.DataFrame([{
+            "Plan": p.plan_name or "(unnamed)",
+            "Frequency": p.frequency,
+            "Annual premium (Rs)": round(p.annual_premium),
+            "Monthly equivalent (Rs)": round(p.monthly_premium_in(today.year)),
+            "Premiums still to pay (Rs)": round(p.premiums_remaining(today.year)),
+            f"Value by {int(retire_year)} (Rs)": round(p.value_at(end)),
+        } for p in lic_policies]), hide_index=True, use_container_width=True)
     st.caption("Projection only — assumes the rates above stay constant; NPS return is market-linked.")

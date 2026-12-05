@@ -147,7 +147,7 @@ PDF upload / form input
   pages/*.py  ──> pandas table + plotly chart
 ```
 
-### Wealth Analyser (in progress — branch `wealth-analyser`)
+### Wealth Analyser (branch `wealth-analyser`)
 
 [pages/8_Wealth_Analyser.py](pages/8_Wealth_Analyser.py) takes **today's balances**
 instead of statements: PPF/PF/NPS/APY balance + current monthly contribution, a
@@ -155,11 +155,19 @@ retirement year and a target corpus. It wraps `build_portfolio()` in a closure
 `final_total(extra_monthly)` and `required_monthly()` bisects for the smallest
 extra monthly saving (into NPS or PPF) that reaches the target.
 
-**Planned next — LIC (built last):** each policy gets a premium amount and a
-frequency (monthly / quarterly / annual) normalised to a yearly cash flow, and
-its plan-specific outcome (maturity benefit, bonus, term) is looked up on the
-web by plan name via [lic_engine/](lic_engine/) (never a policy number), shown
-with its source and editable before use. Not implemented yet.
+**LIC (implemented):** the LIC table adds three columns to the shared
+`PORTFOLIO_COLUMNS` in [lic_engine/holdings.py](lic_engine/holdings.py): premium
+per instalment, frequency (`FREQUENCIES`: monthly 12 / quarterly 4 / annual 1)
+and last premium year. `LICPortfolioPolicy` normalises these to `annual_premium`,
+`monthly_premium_in(year)` and `premiums_remaining(year)`. Each policy keeps its
+own outcome (maturity lump sum or yearly income), which flows into
+`build_portfolio()` via `LICSpec`, so the target solver includes LIC value, and
+monthly LIC premiums are added to "your own monthly savings". A lookup expander
+calls `lookup_policy()` by **plan name only** and shows registry terms + web
+sources. The web returns plan *terms*, not a personal bonus-inclusive maturity
+amount, so that figure is still typed in from the LIC illustration. Policies are
+saved to the git-ignored `user_data/lic_policies.json` (shared with the
+Portfolio page); old saved files load unchanged.
 
 ### Data flow (portfolio)
 
