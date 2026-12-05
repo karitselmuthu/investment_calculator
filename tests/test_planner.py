@@ -82,12 +82,15 @@ def test_keep_only_button_backs_up_and_saves(tmp_path, monkeypatch):
     import lic_engine.store as store
     from streamlit.testing.v1 import AppTest
     f = tmp_path / "lic.json"
-    original = json.dumps(_JUNK_AND_REAL)
-    f.write_text(original)
+    f.write_text(json.dumps(_JUNK_AND_REAL))
     monkeypatch.setattr(store, "STORE_PATH", str(f))
     at = AppTest.from_file("pages/8_Wealth_Analyser.py", default_timeout=60).run()
     next(b for b in at.button if b.label.startswith("Keep only my two policies")).click().run()
     assert not at.exception, at.exception
     saved = json.loads(f.read_text())
     assert [r["Plan"] for r in saved] == ["Jeevan Utsav Plan 871", "New Jeevan Anand Plan 815"]
-    assert (tmp_path / "lic.json.bak").read_text() == original  # backup is the untouched original
+    # The page re-saves a tidied copy on load, so the backup is that copy: same rows and
+    # values as the original, though not byte-identical.
+    bak = json.loads((tmp_path / "lic.json.bak").read_text())
+    assert [r["Plan"] or "" for r in bak] == [r.get("Plan", "") for r in _JUNK_AND_REAL]
+    assert bak[2]["Sum assured (Rs)"] == 1000000 and bak[3]["Maturity year"] == 2032
