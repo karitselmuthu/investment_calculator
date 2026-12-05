@@ -38,7 +38,8 @@ def test_wealth_page_new_assets(tmp_path, monkeypatch):
     at.button[-1].click().run()
     assert not at.exception, at.exception
     labels = [m.label for m in at.metric]
-    assert "NPS monthly pension" in labels and "FDs" in labels
+    assert "NPS corpus (all accounts)" in labels and "FDs" in labels
+    assert "NPS monthly pension" not in labels
     assert at.metric[0].value != base  # the new account raised the projection
 
 

@@ -14,7 +14,7 @@ from portfolio_engine.aggregator import (
     PPFSpec, PFSpec, NPSSpec, APYSpec, LICSpec, build_portfolio, RETIREMENT_YEAR,
 )
 from wealth_engine.planner import required_monthly
-from wealth_engine.assets import fd_value, sgb_value, nps_pension
+from wealth_engine.assets import fd_value, sgb_value
 from wealth_engine.nav import ACCOUNTS, fetch_scheme_list, fetch_quote, holdings_values, blended_return
 from nps_engine.projection import project_nps_value
 from common.rates import get_rate, VERIFIED_ON
@@ -188,21 +188,6 @@ if tier1_blended is not None:
             "5-year (else 3-year) returns of your Tier I schemes. It replaces the typed Tier I "
             "return above. Past returns are not a guarantee.")
 
-with st.expander("Optional: NPS pension assumptions (the defaults are fine if you're unsure)"):
-    st.caption("Only used for the 'NPS monthly pension' estimate in the results. "
-               "Nothing here needs your data.")
-    a1, a2, a3 = st.columns(3)
-annuity_pct = a1.number_input("Share of NPS corpus used to buy an annuity (%)", 0.0, 100.0, 20.0, 5.0,
-                              key="w_ann_pct", help="Default 20%: reported minimum annuity for "
-                              "non-government subscribers since PFRDA's Dec-2025 exit-rule change "
-                              "(up to 80% lump sum). Government subscribers: use 40%. Verify against "
-                              "PFRDA's regulations before relying on this.")
-msf_pct = a2.number_input("Share of the MSF account used for pension (%)", 0.0, 100.0, 100.0, 5.0,
-                          key="w_msf_pct", help="You said the MSF account is only for pension, so it "
-                          "defaults to 100%. The reported minimum annuity is 20%.")
-annuity_rate = a3.number_input("Annuity rate (% p.a.)", 0.0, value=6.0, step=0.25, key="w_ann_rate",
-                               help="Assumption; actual annuity rates vary by provider.")
-
 st.subheader("4. Goal")
 c1, c2, c3 = st.columns(3)
 retire_year = c1.number_input("Retirement year (March year-end)", today.year + 1, 2060,
@@ -298,17 +283,10 @@ if st.button("Analyse", type="primary"):
     fd_v, sgb_v, nps2_v = other_assets_value()
     tier1_v = projection(need or 0.0).nps
     nps_total = tier1_v + nps2_v
-    lump1, pen1 = nps_pension(tier1_v, annuity_pct, annuity_rate)
-    lump2, pen2 = nps_pension(nps2_v, msf_pct, annuity_rate)
-    lump, pension = lump1 + lump2, pen1 + pen2
-    st.markdown("**Other investments & NPS pension at retirement**")
-    o1, o2, o3, o4 = st.columns(4)
+    st.markdown("**Other investments & NPS at retirement**")
+    o1, o2, o3 = st.columns(3)
     o1.metric("FDs", f"Rs {fd_v:,.0f}")
     o2.metric("Sovereign Gold Bonds", f"Rs {sgb_v:,.0f}")
     o3.metric("NPS corpus (all accounts)", f"Rs {nps_total:,.0f}",
-              help="Includes the extra monthly saving if it goes to NPS.")
-    o4.metric("NPS monthly pension", f"Rs {pension:,.0f}",
-              help=f"Tier I: Rs {pen1:,.0f}/month ({annuity_pct:.0f}% annuitised). "
-                   f"MSF: Rs {pen2:,.0f}/month ({msf_pct:.0f}% annuitised). "
-                   f"Annuity rate {annuity_rate}%. Lump sum Rs {lump:,.0f}.")
+              help="Tier I + MSF. Includes the extra monthly saving if it goes to NPS.")
     st.caption("Projection only — assumes the rates above stay constant; NPS return is market-linked.")

@@ -58,7 +58,7 @@ Investment_Calculator/
 │
 ├── wealth_engine/             # Wealth Analyser goal solving (pure math)
 │   ├── planner.py             #   required_monthly() — bisection over build_portfolio()
-│   ├── assets.py              #   fd_value(), sgb_value(), nps_pension() — FD / SGB / NPS annuity maths
+│   ├── assets.py              #   fd_value(), sgb_value() — FD and Sovereign Gold Bond maths
 │   └── nav.py                 #   NPS units x live NAV: fetch_scheme_list(), fetch_quote(), holdings_values(), blended_return()
 │
 ├── common/                    # Shared utilities
@@ -130,7 +130,7 @@ engine, and renders the returned dataclass with `pandas`/`plotly`.
 | NPS projection & advice    | [nps_engine/projection.py](nps_engine/projection.py), [nps_engine/advisor.py](nps_engine/advisor.py) |
 | Combined portfolio         | [portfolio_engine/aggregator.py](portfolio_engine/aggregator.py) — `build_portfolio()` |
 | NPS units x NAV            | [wealth_engine/nav.py](wealth_engine/nav.py) — `holdings_values()`, `blended_return()` |
-| FD / SGB / NPS pension     | [wealth_engine/assets.py](wealth_engine/assets.py) — `fd_value()`, `sgb_value()`, `nps_pension()` |
+| FD / SGB                   | [wealth_engine/assets.py](wealth_engine/assets.py) — `fd_value()`, `sgb_value()` |
 | Required monthly saving    | [wealth_engine/planner.py](wealth_engine/planner.py) — `required_monthly()` |
 | AI guardrails              | [common/guardrails.py](common/guardrails.py) — `redact_pii()`, `validate_llm_output()` |
 | Local LLM client           | [common/llm.py](common/llm.py) — `is_available()`, `generate()`, `explain_ppf()` |
@@ -179,9 +179,7 @@ price, maturity year; 2.5% coupon + an assumed gold-price growth; the *gold pric
 today* is a typed input, not fetched) and a **separate NPS pension account**
 (NPS Tier I Pension Scheme under the Multiple Scheme Framework, MSF: monthly contribution + months contributed so far). Their values at the retirement
 year are added to `build_portfolio()`'s total inside `final_total()`, so the solver
-accounts for them. An **NPS pension** estimate (its assumptions sit in a collapsed, optional expander with sensible defaults) splits the combined NPS corpus into an
-annuity share (default 20%, the reported non-government minimum since PFRDA's Dec-2025 exit-rule change; use 40% for government subscribers; user-editable — verify against PFRDA's regulations) and
-estimates the monthly pension at an assumed annuity rate; the MSF account has its own annuity share (default 100%, since it is held only for pension), separate from the Tier I share. FD/SGB/NPS-account inputs
+accounts for them. FD/SGB/NPS-account inputs
 are session-only (not persisted). All figures are pre-tax projections.
 
 **NPS units × NAV (implemented):** an optional table of (account, scheme, units)

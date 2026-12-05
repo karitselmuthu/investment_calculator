@@ -14,7 +14,7 @@ Covers **PPF**, **EPF/PF**, **NPS (Tier I)** and **APY**, plus a combined
 - **APY Calculator** — Atal Pension Yojana corpus & guaranteed-pension projection
 - **PF (EPF) Calculator** — EPF corpus from employee + employer contributions
 - **Retirement Portfolio** — combined PPF + PF + NPS + APY + LIC value every year up to retirement (2043, age 60)
-- **Wealth Analyser** *(new)* — enter today's balances (no statements), LIC policies (monthly / quarterly / annual premiums, per-policy outcomes, web plan lookup) and a target corpus; also FDs, Sovereign Gold Bonds, NPS holdings valued as units × live NAV, and an NPS pension estimate; get the extra monthly saving needed
+- **Wealth Analyser** *(new)* — enter today's balances (no statements), LIC policies (monthly / quarterly / annual premiums, per-policy outcomes, web plan lookup) and a target corpus; also FDs, Sovereign Gold Bonds, NPS holdings valued as units × live NAV (with a blended Tier I return); get the extra monthly saving needed
 - **LIC Policy Advisor** — look up an LIC plan **by name** for its benefits, sum assured & end-of-term (maturity) value, and add your own policies to the portfolio (searches the web by policy name only — never a personal policy number)
 - **AI (optional, fully local)** — an "Explain this projection" button and an **Ask the Rules** Q&A page, powered by a local LLM ([Ollama](https://ollama.com)) with PII redaction and anti-hallucination guardrails. No cloud, no API keys.
 
