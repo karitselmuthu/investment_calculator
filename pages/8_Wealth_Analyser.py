@@ -15,7 +15,7 @@ from portfolio_engine.aggregator import (
 )
 from wealth_engine.planner import required_monthly
 from wealth_engine.assets import fd_value, sgb_value, nps_pension
-from wealth_engine.nav import ACCOUNTS, fetch_scheme_list, fetch_nav, holdings_values
+from wealth_engine.nav import ACCOUNTS, fetch_scheme_list, fetch_quote, holdings_values, blended_return
 from nps_engine.projection import project_nps_value
 from common.rates import get_rate, VERIFIED_ON
 
@@ -158,7 +158,7 @@ def _scheme_map():
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def _nav(code):
-    return fetch_nav(code)
+    return fetch_quote(code)
 
 
 try:
@@ -179,9 +179,14 @@ for _msg in nav_errors:
 if nav_details:
     st.dataframe(pd.DataFrame(nav_details), hide_index=True, use_container_width=True)
 tier1_units_val, msf_units_val = nav_totals["Tier I"], nav_totals["MSF"]
+tier1_blended = blended_return(nav_details, "Tier I")  # None -> use the typed Tier I return
 if tier1_units_val or msf_units_val:
     st.caption(f"Balances now from units × NAV — Tier I: Rs {tier1_units_val:,.0f}, "
                f"MSF: Rs {msf_units_val:,.0f}. NAVs are cached for an hour.")
+if tier1_blended is not None:
+    st.info(f"**Tier I expected return: {tier1_blended:.2f}% p.a.** — value-weighted past "
+            "5-year (else 3-year) returns of your Tier I schemes. It replaces the typed Tier I "
+            "return above. Past returns are not a guarantee.")
 
 st.subheader("4. NPS pension at retirement")
 a1, a2, a3 = st.columns(3)
@@ -240,7 +245,8 @@ def projection(extra: float):
         annual_rate_percent=float(get_rate("EPF").rate_percent), stop_contribution_date=end),
         base_date=today)
     nps = NPSSpec(current_value=tier1_units_val or nps_bal, base_date=today, monthly_contribution=nps_m,
-                  annual_return_percent=nps_ret, stop_contribution_date=end)
+                  annual_return_percent=tier1_blended if tier1_blended is not None else nps_ret,
+                  stop_contribution_date=end)
     apy = None
     if apy_on:
         presc = monthly_contribution(apy_age, apy_slab)

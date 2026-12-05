@@ -21,14 +21,21 @@ def fetch_scheme_list() -> dict[str, str]:
     return {name: code for code, name in resp.json()["data"]}
 
 
-def fetch_nav(code: str) -> tuple[float, str]:
-    """(NAV, last-updated date) for one scheme code."""
+def fetch_quote(code: str) -> tuple[float, str, float | None]:
+    """(NAV, last-updated date, trailing annual return %) for one scheme code.
+
+    The return is the 5-year figure, else the 3-year one; ``None`` for schemes
+    younger than 3 years (a 1-year number is too noisy to project from).
+    """
     r = fetch_scheme_returns(code)
-    return r.nav, r.last_updated
+    ret = r.returns.get("5Y")
+    if ret is None:
+        ret = r.returns.get("3Y")
+    return r.nav, r.last_updated, ret
 
 
 def holdings_values(rows: list[dict], scheme_map: dict[str, str],
-                    get_nav: Callable[[str], tuple[float, str]]):
+                    get_quote: Callable[[str], tuple[float, str, float | None]]):
     """Value each (Account, Scheme, Units) row at its NAV.
 
     Returns ({account: total value}, [detail row per valued holding], [error strings]).
@@ -42,32 +49,52 @@ def holdings_values(rows: list[dict], scheme_map: dict[str, str],
         if acct not in totals or name not in scheme_map or units is None or units != units:
             continue
         try:
-            nav, asof = get_nav(scheme_map[name])
+            nav, asof, ret = get_quote(scheme_map[name])
         except Exception as e:  # network / unexpected payload: report and skip
             errors.append(f"{name}: {e}")
             continue
         value = float(units) * nav
         totals[acct] += value
         details.append({"Account": acct, "Scheme": name, "Units": float(units),
-                        "NAV (Rs)": nav, "As of": asof, "Value (Rs)": value})
+                        "NAV (Rs)": nav, "As of": asof, "Value (Rs)": value,
+                        "Past return (% p.a.)": ret})
     return totals, details, errors
+
+
+def blended_return(details: list[dict], account: str) -> float | None:
+    """Value-weighted past return (%) over an account's holdings.
+
+    Uses only holdings that have a return figure; ``None`` if there are none, so
+    the caller falls back to its typed assumption.
+    # ponytail: weights are today's values; ignores future rebalancing of the mix."""
+    rows = [d for d in details if d["Account"] == account and d["Past return (% p.a.)"] is not None
+            and d["Value (Rs)"] > 0]
+    total = sum(d["Value (Rs)"] for d in rows)
+    if total <= 0:
+        return None
+    return sum(d["Value (Rs)"] * d["Past return (% p.a.)"] for d in rows) / total
 
 
 def _selfcheck() -> None:
     rows = [{"Account": "Tier I", "Scheme": "A", "Units": 100.0},
+            {"Account": "Tier I", "Scheme": "C", "Units": 100.0},
             {"Account": "MSF", "Scheme": "B", "Units": 10.0},
             {"Account": "MSF", "Scheme": "B", "Units": float("nan")},  # blank cell
             {"Account": "MSF", "Scheme": "Unknown", "Units": 5.0},
             {"Account": "MSF", "Scheme": "BAD", "Units": 5.0}]
-    smap = {"A": "a", "B": "b", "BAD": "bad"}
+    smap = {"A": "a", "B": "b", "C": "c", "BAD": "bad"}
 
-    def nav(code):
+    def quote(code):
         if code == "bad":
             raise RuntimeError("down")
-        return {"a": 50.0, "b": 12.5}[code], "01-12-2026"
+        return {"a": (50.0, "01-12-2026", 10.0), "c": (10.0, "01-12-2026", 5.0),
+                "b": (12.5, "01-12-2026", None)}[code]
 
-    totals, details, errors = holdings_values(rows, smap, nav)
-    assert totals == {"Tier I": 5000.0, "MSF": 125.0} and len(details) == 2 and len(errors) == 1
+    totals, details, errors = holdings_values(rows, smap, quote)
+    assert totals == {"Tier I": 6000.0, "MSF": 125.0} and len(details) == 3 and len(errors) == 1
+    # (5000*10 + 1000*5) / 6000
+    assert abs(blended_return(details, "Tier I") - 55000 / 6000) < 1e-9
+    assert blended_return(details, "MSF") is None  # no return history -> fall back to typed
 
 
 if __name__ == "__main__":

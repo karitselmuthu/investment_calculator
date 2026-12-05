@@ -59,7 +59,7 @@ Investment_Calculator/
 ├── wealth_engine/             # Wealth Analyser goal solving (pure math)
 │   ├── planner.py             #   required_monthly() — bisection over build_portfolio()
 │   ├── assets.py              #   fd_value(), sgb_value(), nps_pension() — FD / SGB / NPS annuity maths
-│   └── nav.py                 #   NPS units x live NAV: fetch_scheme_list(), fetch_nav(), holdings_values()
+│   └── nav.py                 #   NPS units x live NAV: fetch_scheme_list(), fetch_quote(), holdings_values(), blended_return()
 │
 ├── common/                    # Shared utilities
 │   ├── rates.py               #   GovtRate + get_rate() (PPF/EPF gov. rates)
@@ -129,7 +129,7 @@ engine, and renders the returned dataclass with `pandas`/`plotly`.
 | APY projection             | [apy_engine/calculator.py](apy_engine/calculator.py) — `project_apy()` |
 | NPS projection & advice    | [nps_engine/projection.py](nps_engine/projection.py), [nps_engine/advisor.py](nps_engine/advisor.py) |
 | Combined portfolio         | [portfolio_engine/aggregator.py](portfolio_engine/aggregator.py) — `build_portfolio()` |
-| NPS units x NAV            | [wealth_engine/nav.py](wealth_engine/nav.py) — `holdings_values()` |
+| NPS units x NAV            | [wealth_engine/nav.py](wealth_engine/nav.py) — `holdings_values()`, `blended_return()` |
 | FD / SGB / NPS pension     | [wealth_engine/assets.py](wealth_engine/assets.py) — `fd_value()`, `sgb_value()`, `nps_pension()` |
 | Required monthly saving    | [wealth_engine/planner.py](wealth_engine/planner.py) — `required_monthly()` |
 | AI guardrails              | [common/guardrails.py](common/guardrails.py) — `redact_pii()`, `validate_llm_output()` |
@@ -193,6 +193,12 @@ stay local. The scheme list (~300 schemes, including Tier II and the named
 equity/balanced funds) and NAVs are cached for an hour; if the service is
 unreachable the page warns and falls back to the typed balances. The NAV service
 does not label which schemes are MSF — pick the scheme named on your statement.
+
+**Blended Tier I return (implemented):** when Tier I holdings are entered, the page
+replaces the typed Tier I expected return with `blended_return()` — each scheme's
+past 5-year (else 3-year) return weighted by its current value. Schemes younger
+than 3 years (e.g. new MSF schemes) have no usable history, so the MSF account
+keeps its own typed return. Past returns are not a guarantee.
 
 ### Data flow (portfolio)
 
