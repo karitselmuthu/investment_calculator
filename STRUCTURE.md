@@ -179,7 +179,7 @@ today* is a typed input, not fetched) and a **separate NPS pension account**
 year are added to `build_portfolio()`'s total inside `final_total()`, so the solver
 accounts for them. An **NPS pension** block splits the combined NPS corpus into an
 annuity share (default 20%, the reported non-government minimum since PFRDA's Dec-2025 exit-rule change; use 40% for government subscribers; user-editable — verify against PFRDA's regulations) and
-estimates the monthly pension at an assumed annuity rate. FD/SGB/NPS-account inputs
+estimates the monthly pension at an assumed annuity rate; the MSF account has its own annuity share (default 100%, since it is held only for pension), separate from the Tier I share. FD/SGB/NPS-account inputs
 are session-only (not persisted). All figures are pre-tax projections.
 
 ### Data flow (portfolio)

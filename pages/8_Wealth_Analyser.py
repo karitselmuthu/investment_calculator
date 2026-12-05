@@ -146,13 +146,16 @@ np_months = n2.number_input("Months contributed so far", 0, 600, 1, key="w_np_m"
 np_return = n3.number_input("Expected return (%)", 0.0, value=10.0, step=0.5, key="w_np_r")
 
 st.subheader("4. NPS pension at retirement")
-a1, a2 = st.columns(2)
+a1, a2, a3 = st.columns(3)
 annuity_pct = a1.number_input("Share of NPS corpus used to buy an annuity (%)", 0.0, 100.0, 20.0, 5.0,
                               key="w_ann_pct", help="Default 20%: reported minimum annuity for "
                               "non-government subscribers since PFRDA's Dec-2025 exit-rule change "
                               "(up to 80% lump sum). Government subscribers: use 40%. Verify against "
                               "PFRDA's regulations before relying on this.")
-annuity_rate = a2.number_input("Annuity rate (% p.a.)", 0.0, value=6.0, step=0.25, key="w_ann_rate",
+msf_pct = a2.number_input("Share of the MSF account used for pension (%)", 0.0, 100.0, 100.0, 5.0,
+                          key="w_msf_pct", help="You said the MSF account is only for pension, so it "
+                          "defaults to 100%. The reported minimum annuity is 20%.")
+annuity_rate = a3.number_input("Annuity rate (% p.a.)", 0.0, value=6.0, step=0.25, key="w_ann_rate",
                                help="Assumption; actual annuity rates vary by provider.")
 
 st.subheader("5. Goal")
@@ -246,8 +249,11 @@ if st.button("Analyse", type="primary"):
             f"Value by {int(retire_year)} (Rs)": round(p.value_at(end)),
         } for p in lic_policies]), hide_index=True, use_container_width=True)
     fd_v, sgb_v, nps2_v = other_assets_value()
-    nps_total = projection(need or 0.0).nps + nps2_v
-    lump, pension = nps_pension(nps_total, annuity_pct, annuity_rate)
+    tier1_v = projection(need or 0.0).nps
+    nps_total = tier1_v + nps2_v
+    lump1, pen1 = nps_pension(tier1_v, annuity_pct, annuity_rate)
+    lump2, pen2 = nps_pension(nps2_v, msf_pct, annuity_rate)
+    lump, pension = lump1 + lump2, pen1 + pen2
     st.markdown("**Other investments & NPS pension at retirement**")
     o1, o2, o3, o4 = st.columns(4)
     o1.metric("FDs", f"Rs {fd_v:,.0f}")
@@ -255,6 +261,7 @@ if st.button("Analyse", type="primary"):
     o3.metric("NPS corpus (all accounts)", f"Rs {nps_total:,.0f}",
               help="Includes the extra monthly saving if it goes to NPS.")
     o4.metric("NPS monthly pension", f"Rs {pension:,.0f}",
-              help=f"{annuity_pct:.0f}% of corpus into an annuity at {annuity_rate}%; "
-                   f"lump sum Rs {lump:,.0f}.")
+              help=f"Tier I: Rs {pen1:,.0f}/month ({annuity_pct:.0f}% annuitised). "
+                   f"MSF: Rs {pen2:,.0f}/month ({msf_pct:.0f}% annuitised). "
+                   f"Annuity rate {annuity_rate}%. Lump sum Rs {lump:,.0f}.")
     st.caption("Projection only — assumes the rates above stay constant; NPS return is market-linked.")
