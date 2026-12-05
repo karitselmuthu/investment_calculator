@@ -52,6 +52,34 @@ def load_policies(path: str | None = None) -> list[dict]:
     return [_normalise(r) for r in data if isinstance(r, dict) and not is_blank_row(r)]
 
 
+def _mtime(path: str | None = None) -> float:
+    path = path or STORE_PATH
+    return os.path.getmtime(path) if os.path.exists(path) else 0.0
+
+
+def session_rows(ss, key: str = "lic_policies", reset_keys: tuple = ()) -> list[dict]:
+    """This session's copy of the saved rows, shared by every page under ``key``.
+
+    The copy is re-read from disk whenever the file changed since this session
+    last read or wrote it (another page, another tab, a clean-up), so a stale
+    in-memory copy can never be written back over a newer file. ``reset_keys``
+    are widget keys (e.g. a data editor's) whose edit state belongs to the old copy.
+    """
+    if key not in ss or ss.get(key + "_mtime") != _mtime():
+        ss[key] = load_policies()
+        ss[key + "_mtime"] = _mtime()
+        for k in reset_keys:
+            ss.pop(k, None)
+    return ss[key]
+
+
+def save_session(ss, rows: list[dict], key: str = "lic_policies") -> None:
+    """Save ``rows`` to disk and record it as this session's copy."""
+    save_policies(rows)
+    ss[key] = rows
+    ss[key + "_mtime"] = _mtime()
+
+
 def backup_policies(path: str | None = None) -> str | None:
     """Copy the saved file to ``<path>.bak`` (replacing an older backup). Returns
     the backup path, or ``None`` if there was nothing to back up."""

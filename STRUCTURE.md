@@ -176,7 +176,10 @@ with `DEFAULT_LIC_ROWS` (the user's two plans: Jeevan Utsav, half-yearly premium
 New Jeevan Anand, annual premium); amounts are filled in by the user. `store.load_policies()`/`save_policies()` never load or store a blank row
 (`holdings.is_blank_row()`), so empty rows from any page disappear on the next load. Rows
 that can't be valued yet (no maturity year, or income without a start year) are flagged
-on the page and left out of the totals. A **Keep only my two policies** button
+on the page and left out of the totals. All three LIC pages (Portfolio, LIC Policy Advisor, Wealth Analyser) share one session copy via
+`store.session_rows()` / `store.save_session()`, which re-read the file whenever it changed since
+the session last read or wrote it — so a page's stale in-memory copy can never be written back
+over a cleaned file (this used to resurrect deleted rows). A **Keep only my two policies** button
 (`keep_only()` + `store.backup_policies()`) drops every other row — blank and test rows
 included — sets the two frequencies, and first copies the saved file to
 `user_data/lic_policies.json.bak`.

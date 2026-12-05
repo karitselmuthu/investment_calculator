@@ -5,7 +5,7 @@ from lic_engine.advisor import lookup_policy
 from lic_engine.privacy import PolicyNumberError
 from lic_engine.registry import all_policy_names, VERIFIED_ON, OFFICIAL_SITE
 from lic_engine.holdings import policy_from_row, PORTFOLIO_COLUMNS
-from lic_engine.store import load_policies, save_policies
+from lic_engine.store import session_rows, save_session
 
 st.set_page_config(page_title="LIC Policy Advisor", page_icon="\U0001F6E1", layout="centered")
 st.title("LIC Policy Advisor")
@@ -136,9 +136,8 @@ st.caption(
     "(this tool only ever searches by policy *name*)."
 )
 
-# Load saved policies from disk once per session.
-if "lic_policies" not in st.session_state:
-    st.session_state["lic_policies"] = load_policies()
+# Load saved policies from disk; re-read if another page changed the file since.
+session_rows(st.session_state, reset_keys=("lic_editor",))
 
 MATURITY_TYPE = "Maturity lump sum (endowment / money-back)"
 INCOME_TYPE = "Annual income (e.g. Jeevan Utsav)"
@@ -265,9 +264,7 @@ with st.form("add_lic_policy"):
                 "> 0; for an **income** policy enter an Annual income > 0."
             )
         else:
-            st.session_state.setdefault("lic_policies", [])
-            st.session_state["lic_policies"].append(row)
-            save_policies(st.session_state["lic_policies"])  # persist to disk
+            save_session(st.session_state, [*session_rows(st.session_state), row])  # persist to disk
             if parsed.is_income:
                 st.session_state["_lic_msg"] = (
                     f"Added income policy (Rs {annual_income:,.0f}/yr from {int(income_start)}). "
@@ -287,6 +284,5 @@ if saved:
     saved_df = pd.DataFrame(saved).reindex(columns=PORTFOLIO_COLUMNS)
     st.dataframe(saved_df, hide_index=True, use_container_width=True)
     if st.button("Clear saved policies"):
-        st.session_state["lic_policies"] = []
-        save_policies([])  # clear on disk too
+        save_session(st.session_state, [])  # clear on disk too
         st.rerun()

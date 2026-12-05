@@ -12,7 +12,7 @@ from portfolio_engine.aggregator import (
     PPFSpec, PFSpec, NPSSpec, APYSpec, LICSpec, build_portfolio, milestone_dates, MILESTONE_YEARS,
 )
 from lic_engine.holdings import policy_from_row, PORTFOLIO_COLUMNS
-from lic_engine.store import load_policies, save_policies
+from lic_engine.store import session_rows, save_session
 from common.rates import get_rate, VERIFIED_ON
 
 st.set_page_config(page_title="Retirement Portfolio", page_icon="\U0001F4BC", layout="wide")
@@ -237,11 +237,10 @@ with st.expander("\U0001F6E1  LIC policies", expanded=True):
         )
         # Load the user's saved policies from disk once per session, then keep
         # editing them in session state (persisted back to disk on every edit).
-        if "lic_policies" not in st.session_state:
-            st.session_state["lic_policies"] = load_policies()
+        # (Re-read from disk if another page changed the file, so a stale copy is never saved back.)
+        seed = session_rows(st.session_state, reset_keys=("lic_editor",))
         st.caption(f"\U0001F4BE Loaded from your saved policies "
-                   f"({len(st.session_state['lic_policies'])} on file) — edits here are saved automatically.")
-        seed = st.session_state["lic_policies"]
+                   f"({len(seed)} on file) — edits here are saved automatically.")
         default_rows = seed or [{
             "Policy no. (label only)": "", "Plan": "",
             "Sum assured (Rs)": 500000.0, "Maturity year": 2040,
@@ -285,7 +284,7 @@ with st.expander("\U0001F6E1  LIC policies", expanded=True):
         # placeholder row never silently wipes the saved file.
         st.session_state["lic_policies"] = rows
         if policies:
-            save_policies(rows)
+            save_session(st.session_state, rows)
         if policies:
             lic_spec = LICSpec(policies=policies)
             n_mat = sum(1 for p in policies if p.is_maturity)

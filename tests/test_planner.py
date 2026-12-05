@@ -108,3 +108,26 @@ def test_store_never_loads_or_saves_blank_rows(tmp_path):
     import json
     (tmp_path / "old.json").write_text(json.dumps(blanks + [real]))
     assert len(load_policies(str(tmp_path / "old.json"))) == 1
+
+
+def test_stale_session_never_overwrites_a_cleaned_file(tmp_path, monkeypatch):
+    """Regression: a page's old in-memory copy of the LIC list was saved back over a
+    cleaned file, bringing the deleted '22y term' rows back."""
+    import json
+    import os
+    import lic_engine.store as store
+    from streamlit.testing.v1 import AppTest
+    junk = [{"Policy no. (label only)": f"{n}y term", "Plan": "Jeevan Anand Plan 149",
+             "Sum assured (Rs)": 100000, "Maturity year": 2028} for n in (22, 23, 24)]
+    real = [{"Plan": "Jeevan Utsav", "Sum assured (Rs)": 1000000,
+             "Annual income (Rs, optional)": 100000, "Income start year": 2030},
+            {"Plan": "New Jeevan Anand", "Sum assured (Rs)": 1600000, "Maturity year": 2032}]
+    f = tmp_path / "lic.json"
+    monkeypatch.setattr(store, "STORE_PATH", str(f))
+    for page in ("pages/4_Portfolio.py", "pages/8_Wealth_Analyser.py", "pages/7_LIC_Policy_Advisor.py"):
+        f.write_text(json.dumps(junk + real))
+        at = AppTest.from_file(page, default_timeout=60).run()      # this session reads all 5 rows
+        f.write_text(json.dumps(real))                              # the file is cleaned down to 2
+        os.utime(f, (f.stat().st_atime + 5, f.stat().st_mtime + 5))  # make the change visible
+        at.run()                                                    # the same session reruns the page
+        assert [r.get("Plan") for r in json.loads(f.read_text())] == ["Jeevan Utsav", "New Jeevan Anand"], page
