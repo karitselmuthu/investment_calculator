@@ -49,7 +49,15 @@ PORTFOLIO_COLUMNS = [
 ]
 
 # Premium instalments per year for each payment frequency.
-FREQUENCIES = {"Monthly": 12, "Quarterly": 4, "Annual": 1}
+FREQUENCIES = {"Monthly": 12, "Quarterly": 4, "Half-yearly": 2, "Annual": 1}
+_FREQ_BY_LOWER = {k.lower(): k for k in FREQUENCIES}
+
+# Shown in the Wealth Analyser table until the user has saved policies: the
+# user's two LIC plans and how each premium is paid. Amounts are theirs to fill in.
+DEFAULT_LIC_ROWS = [
+    {"Plan": "Jeevan Utsav", "Premium frequency": "Half-yearly"},
+    {"Plan": "New Jeevan Anand", "Premium frequency": "Annual"},
+]
 
 
 @dataclass
@@ -161,9 +169,7 @@ def policy_from_row(row: dict) -> LICPortfolioPolicy | None:
     income_start = _num(row.get("Income start year"))
 
     premium = _num(row.get("Premium (Rs, optional)")) or 0.0
-    freq = str(row.get("Premium frequency") or "Annual").strip().title()
-    if freq not in FREQUENCIES:
-        freq = "Annual"
+    freq = _FREQ_BY_LOWER.get(str(row.get("Premium frequency") or "").strip().lower(), "Annual")
     prem_end = _num(row.get("Premium paid until (year)"))
 
     has_maturity = mat_year is not None and (sa > 0 or (exp or 0) > 0)
@@ -195,6 +201,9 @@ def _selfcheck() -> None:
                          "Premium (Rs, optional)": 500, "Premium frequency": "Monthly"})
     assert m.annual_premium == 6000 and m.premiums_remaining(2030) == 0.0
     assert p.value_at(date(2040, 3, 31)) == 500000 and p.value_at(date(2039, 3, 31)) == 0
+    h = policy_from_row({"Sum assured (Rs)": 1, "Maturity year": 2040,
+                         "Premium (Rs, optional)": 25000, "Premium frequency": "Half-yearly"})
+    assert h.frequency == "Half-yearly" and h.annual_premium == 50000
 
 
 if __name__ == "__main__":

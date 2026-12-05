@@ -161,7 +161,7 @@ extra monthly saving (into NPS or PPF) that reaches the target.
 
 **LIC (implemented):** the LIC table adds three columns to the shared
 `PORTFOLIO_COLUMNS` in [lic_engine/holdings.py](lic_engine/holdings.py): premium
-per instalment, frequency (`FREQUENCIES`: monthly 12 / quarterly 4 / annual 1)
+per instalment, frequency (`FREQUENCIES`: monthly 12 / quarterly 4 / half-yearly 2 / annual 1)
 and last premium year. `LICPortfolioPolicy` normalises these to `annual_premium`,
 `monthly_premium_in(year)` and `premiums_remaining(year)`. Each policy keeps its
 own outcome (maturity lump sum or yearly income), which flows into

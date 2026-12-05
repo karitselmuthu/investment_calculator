@@ -2,7 +2,7 @@ import streamlit as st
 import pandas as pd
 from datetime import date
 
-from lic_engine.holdings import policy_from_row, PORTFOLIO_COLUMNS, FREQUENCIES
+from lic_engine.holdings import policy_from_row, PORTFOLIO_COLUMNS, FREQUENCIES, DEFAULT_LIC_ROWS
 from lic_engine.store import load_policies, save_policies
 from lic_engine.advisor import lookup_policy
 from lic_engine.privacy import PolicyNumberError
@@ -62,7 +62,7 @@ st.caption("Each policy can have a different premium frequency and a different o
            "shared with the Portfolio page. The *Policy no.* is a label only — never sent anywhere.")
 if "w_lic_rows" not in st.session_state:
     st.session_state["w_lic_rows"] = load_policies()
-seed = pd.DataFrame(st.session_state["w_lic_rows"] or [{}], columns=PORTFOLIO_COLUMNS)
+seed = pd.DataFrame(st.session_state["w_lic_rows"] or DEFAULT_LIC_ROWS, columns=PORTFOLIO_COLUMNS)
 # An empty/partial table comes out all-float; give each column the dtype its editor type needs.
 _TEXT_COLS = ["Policy no. (label only)", "Plan", "Premium frequency"]
 for _c in PORTFOLIO_COLUMNS:
