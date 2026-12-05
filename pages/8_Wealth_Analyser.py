@@ -136,7 +136,9 @@ sgb_df = st.data_editor(
     column_config={"Grams": st.column_config.NumberColumn(min_value=0.0, format="%.1f"),
                    "Issue price (Rs/gram)": st.column_config.NumberColumn(min_value=0.0, format="%.0f"),
                    "Maturity year": st.column_config.NumberColumn(min_value=2026, max_value=2060, step=1, format="%d")})
-st.markdown("**NPS pension account** (separate from the Tier I above)")
+st.markdown("**NPS Tier I Pension Scheme (MSF)** — your newer account, separate from the Tier I above. "
+            "MSF allows up to 100% equity and a 15-year minimum horizon, so set the expected return "
+            "for the equity mix you chose.")
 n1, n2, n3 = st.columns(3)
 np_monthly = n1.number_input("Monthly contribution (Rs)", 0.0, value=0.0, step=500.0, key="w_np_c")
 np_months = n2.number_input("Months contributed so far", 0, 600, 1, key="w_np_m",
