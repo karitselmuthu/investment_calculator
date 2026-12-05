@@ -179,7 +179,7 @@ price, maturity year; 2.5% coupon + an assumed gold-price growth; the *gold pric
 today* is a typed input, not fetched) and a **separate NPS pension account**
 (NPS Tier I Pension Scheme under the Multiple Scheme Framework, MSF: monthly contribution + months contributed so far). Their values at the retirement
 year are added to `build_portfolio()`'s total inside `final_total()`, so the solver
-accounts for them. An **NPS pension** block splits the combined NPS corpus into an
+accounts for them. An **NPS pension** estimate (its assumptions sit in a collapsed, optional expander with sensible defaults) splits the combined NPS corpus into an
 annuity share (default 20%, the reported non-government minimum since PFRDA's Dec-2025 exit-rule change; use 40% for government subscribers; user-editable — verify against PFRDA's regulations) and
 estimates the monthly pension at an assumed annuity rate; the MSF account has its own annuity share (default 100%, since it is held only for pension), separate from the Tier I share. FD/SGB/NPS-account inputs
 are session-only (not persisted). All figures are pre-tax projections.

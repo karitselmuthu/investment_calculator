@@ -188,8 +188,10 @@ if tier1_blended is not None:
             "5-year (else 3-year) returns of your Tier I schemes. It replaces the typed Tier I "
             "return above. Past returns are not a guarantee.")
 
-st.subheader("4. NPS pension at retirement")
-a1, a2, a3 = st.columns(3)
+with st.expander("Optional: NPS pension assumptions (the defaults are fine if you're unsure)"):
+    st.caption("Only used for the 'NPS monthly pension' estimate in the results. "
+               "Nothing here needs your data.")
+    a1, a2, a3 = st.columns(3)
 annuity_pct = a1.number_input("Share of NPS corpus used to buy an annuity (%)", 0.0, 100.0, 20.0, 5.0,
                               key="w_ann_pct", help="Default 20%: reported minimum annuity for "
                               "non-government subscribers since PFRDA's Dec-2025 exit-rule change "
@@ -201,7 +203,7 @@ msf_pct = a2.number_input("Share of the MSF account used for pension (%)", 0.0, 
 annuity_rate = a3.number_input("Annuity rate (% p.a.)", 0.0, value=6.0, step=0.25, key="w_ann_rate",
                                help="Assumption; actual annuity rates vary by provider.")
 
-st.subheader("5. Goal")
+st.subheader("4. Goal")
 c1, c2, c3 = st.columns(3)
 retire_year = c1.number_input("Retirement year (March year-end)", today.year + 1, 2060,
                               RETIREMENT_YEAR, key="w_ret")
