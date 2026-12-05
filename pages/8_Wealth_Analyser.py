@@ -4,7 +4,7 @@ from datetime import date
 
 from lic_engine.holdings import (policy_from_row, PORTFOLIO_COLUMNS, FREQUENCIES, DEFAULT_LIC_ROWS,
                                  keep_only)
-from lic_engine.store import session_rows, save_session, backup_policies
+from lic_engine.store import session_rows, save_session, backup_policies, load_local_details
 from lic_engine.advisor import lookup_policy
 from lic_engine.privacy import PolicyNumberError
 
@@ -64,10 +64,12 @@ st.caption("Each policy can have a different premium frequency and a different o
 # One shared copy for all pages, re-read from disk whenever the file changed elsewhere.
 session_rows(st.session_state, reset_keys=("w_lic_editor",))
 if st.button("Keep only my two policies (Jeevan Utsav & New Jeevan Anand)",
-             help="Drops every other row, including blank and test rows, and sets Utsav to "
-                  "half-yearly and Jeevan Anand to yearly premiums. Your saved file is copied to "
+             help="Drops every other row, including blank and test rows, sets Utsav to "
+                  "half-yearly and Jeevan Anand to yearly premiums, and applies the figures from "
+                  "your policy statements (policy_details.local.json, kept out of git) if that file "
+                  "exists. Premium amounts you typed in are kept. Your saved file is copied to "
                   "lic_policies.json.bak first."):
-    kept = keep_only(st.session_state["lic_policies"])
+    kept = keep_only(st.session_state["lic_policies"], details=load_local_details())
     backup_policies()
     save_session(st.session_state, kept)
     st.session_state.pop("w_lic_editor", None)  # drop the table's old edit state

@@ -58,6 +58,13 @@ def _offline_nav(monkeypatch):
     monkeypatch.setattr(nav, "fetch_scheme_list", lambda: {"Fake Scheme": "x"})
 
 
+@pytest.fixture(autouse=True)
+def _no_local_policy_details(monkeypatch, tmp_path):
+    """Tests must never read the owner's real policy_details.local.json."""
+    import lic_engine.store as store
+    monkeypatch.setattr(store, "LOCAL_DETAILS_PATH", str(tmp_path / "no_details.json"))
+
+
 _JUNK_AND_REAL = [
     {},
     {"Plan": "Jeevan Anand Plan 149", "Sum assured (Rs)": 100000, "Maturity year": 2028},
@@ -131,3 +138,40 @@ def test_stale_session_never_overwrites_a_cleaned_file(tmp_path, monkeypatch):
         os.utime(f, (f.stat().st_atime + 5, f.stat().st_mtime + 5))  # make the change visible
         at.run()                                                    # the same session reruns the page
         assert [r.get("Plan") for r in json.loads(f.read_text())] == ["Jeevan Utsav", "New Jeevan Anand"], page
+
+
+_DETAILS = [
+    {"Plan": "Jeevan Utsav", "Sum assured (Rs)": 1000000, "Annual income (Rs, optional)": 100000,
+     "Income start year": 2034, "Premium frequency": "Half-yearly", "Premium paid until (year)": 2033},
+    {"Plan": "New Jeevan Anand", "Sum assured (Rs)": 1600000, "Maturity year": 2032,
+     "Expected maturity value (Rs, optional)": 2759733, "Premium frequency": "Annual",
+     "Premium paid until (year)": 2030},
+]
+
+
+def test_statement_details_give_the_right_value_in_each_year():
+    from datetime import date
+    from lic_engine.holdings import keep_only, policy_from_row, total_value_at
+    saved = [{"Plan": "New Jeevan Anand Plan 815", "Sum assured (Rs)": 1600000, "Maturity year": 2032,
+              "Premium (Rs, optional)": 40000},           # a premium the user typed in
+             {"Plan": "Jeevan Anand Plan 149", "Sum assured (Rs)": 100000, "Maturity year": 2028}]
+    rows = keep_only(saved, details=_DETAILS)
+    assert [r["Plan"] for r in rows] == ["Jeevan Utsav", "New Jeevan Anand Plan 815"]
+    assert rows[1]["Premium (Rs, optional)"] == 40000            # typed premium survives the overlay
+    pols = [policy_from_row(r) for r in rows]
+    assert all(pols)
+    year = lambda y: total_value_at(pols, date(y, 3, 31))
+    assert year(2031) == 0                                        # nothing payable yet
+    assert year(2032) == 2759733                                  # Anand matures (FY end 2032)
+    assert year(2034) == 2759733 + 100000                         # + first Utsav income
+    assert year(2043) == 2759733 + 10 * 100000                    # 2034..2043 = 10 payments
+    assert pols[0].frequency == "Half-yearly" and pols[1].frequency == "Annual"
+
+
+def test_load_local_details(tmp_path):
+    import json
+    from lic_engine.store import load_local_details
+    assert load_local_details(str(tmp_path / "missing.json")) == []
+    f = tmp_path / "d.json"
+    f.write_text(json.dumps([{"Plan": "X", "Sum assured (Rs)": 1, "_source": "note", "junk": 2}, "not a row"]))
+    assert load_local_details(str(f)) == [{"Plan": "X", "Sum assured (Rs)": 1}]

@@ -52,6 +52,26 @@ def load_policies(path: str | None = None) -> list[dict]:
     return [_normalise(r) for r in data if isinstance(r, dict) and not is_blank_row(r)]
 
 
+LOCAL_DETAILS_PATH = os.environ.get(
+    "LIC_DETAILS_PATH", os.path.join(_PROJECT_ROOT, "policy_details.local.json"))
+
+
+def load_local_details(path: str | None = None) -> list[dict]:
+    """Rows typed in from the user's own policy statements (git-ignored
+    ``policy_details.local.json``), keyed like ``PORTFOLIO_COLUMNS``. ``[]`` if the
+    file is missing or unreadable; keys that aren't table columns (e.g. ``_source``)
+    are dropped."""
+    path = path or LOCAL_DETAILS_PATH
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, json.JSONDecodeError):
+        return []
+    if not isinstance(data, list):
+        return []
+    return [{c: r[c] for c in PORTFOLIO_COLUMNS if c in r} for r in data if isinstance(r, dict)]
+
+
 def _mtime(path: str | None = None) -> float:
     path = path or STORE_PATH
     return os.path.getmtime(path) if os.path.exists(path) else 0.0

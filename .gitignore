@@ -20,6 +20,8 @@ user_data/
 *.jpeg
 *.jpg
 WhatsApp Image*
+# Figures typed in from those screenshots (see lic_engine/store.py: load_local_details)
+*.local.json
 
 # OS / editor
 .DS_Store

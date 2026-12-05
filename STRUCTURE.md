@@ -179,7 +179,12 @@ that can't be valued yet (no maturity year, or income without a start year) are 
 on the page and left out of the totals. All three LIC pages (Portfolio, LIC Policy Advisor, Wealth Analyser) share one session copy via
 `store.session_rows()` / `store.save_session()`, which re-read the file whenever it changed since
 the session last read or wrote it — so a page's stale in-memory copy can never be written back
-over a cleaned file (this used to resurrect deleted rows). A **Keep only my two policies** button
+over a cleaned file (this used to resurrect deleted rows). Figures read off the user's own policy statements live in a git-ignored
+`policy_details.local.json` (rows keyed like the LIC table; `store.load_local_details()`); the
+**Keep only my two policies** button lays them over the matching rows via
+`keep_only(rows, details=...)` — statement values win, the user's own plan name and any premium
+amount they typed in are kept. Screenshots (`*.jpeg`, `WhatsApp Image*`) and `*.local.json` are
+git-ignored. A **Keep only my two policies** button
 (`keep_only()` + `store.backup_policies()`) drops every other row — blank and test rows
 included — sets the two frequencies, and first copies the saved file to
 `user_data/lic_policies.json.bak`.

@@ -204,12 +204,16 @@ def is_blank_row(row: dict) -> bool:
 MY_POLICIES = [("utsav", "Half-yearly"), ("new jeevan anand", "Annual")]
 
 
-def keep_only(rows: list[dict], wanted=MY_POLICIES) -> list[dict]:
+def keep_only(rows: list[dict], wanted=MY_POLICIES, details: list[dict] | None = None) -> list[dict]:
     """Reduce ``rows`` to one row per wanted plan, with its premium frequency set.
 
     A plan is matched by keyword in the Plan name (case-insensitive); if several
     rows match, the first one that parses as a real policy wins. A wanted plan
     with no row is added from ``DEFAULT_LIC_ROWS``. Everything else is dropped.
+
+    ``details`` (rows typed in from the user's policy statements) are laid over the
+    matching row: every value they give wins, and fields they leave out (e.g. a
+    premium amount the user typed in) are kept.
     """
     out = []
     for key, freq in wanted:
@@ -217,7 +221,10 @@ def keep_only(rows: list[dict], wanted=MY_POLICIES) -> list[dict]:
         best = next((r for r in cands if policy_from_row(r)), cands[0] if cands else None)
         if best is None:
             best = next(d for d in DEFAULT_LIC_ROWS if key in d["Plan"].lower())
-        out.append({**best, "Premium frequency": freq})
+        known = next((d for d in details or [] if key in str(d.get("Plan") or "").lower()), {})
+        # (the user's own Plan name, e.g. with its plan number, is kept)
+        out.append({**best, **{k: v for k, v in known.items() if k != "Plan" and not _missing(v)},
+                    "Premium frequency": freq})
     return out
 
 
