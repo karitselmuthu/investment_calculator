@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>What stays local and what leaves</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;   /* white-smoke */
+      --color-ink:     #2d3142;   /* jet-black */
+      --color-muted:   #4f5d75;   /* blue-slate */
+      --color-accent:  #bf4520;   /* burnt-tangerine */
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1200px; width: 100%; }
+    /* The SVG holds its readable width (min-width == the viewBox width, so the
+       type ramp is never silently scaled down). This wrapper lets a narrow
+       screen scroll the diagram instead of the whole page. */
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 960px; display: block; }
+    /* Paper has no scrollbar, so the local scroller would clip instead of
+       scroll. Let the diagram scale down to the sheet: smaller but whole
+       beats sharp but cut off. Must come after the svg rule above - a media
+       query adds no specificity, so a later plain rule would win. */
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Architecture · Privacy</p>
+    <h1>What stays local and what leaves</h1>
+
+    <!-- Replace privacy-boundary with a unique slug for this diagram before export. -->
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 564" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="privacy-boundary-title privacy-boundary-desc">
+        <title id="privacy-boundary-title">What stays local and what leaves</title>
+        <desc id="privacy-boundary-desc">Everything runs on your machine; only an NPS scheme code and an LIC plan name are sent out.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#bf4520"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+
+          <!-- OPTIONAL: dot-pattern background. Uncomment the <pattern> and the second <rect> below if you want the dotted paper look. -->
+          <!--
+          <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+            <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
+          </pattern>
+          -->
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+        <!-- <rect width="100%" height="100%" fill="url(#dots)" opacity="0.55"/> -->
+
+<rect x="24" y="56" width="640" height="426" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<rect x="40" y="60" width="104" height="12" rx="2" fill="#f5f5f5"/><text x="44" y="69" fill="#5a6580" font-size="7" font-family="Geist Mono, monospace" text-anchor="start" letter-spacing="0.1em">ON YOUR MACHINE</text>
+<text x="740" y="70" fill="#5a6580" font-size="7" font-family="Geist Mono, monospace" letter-spacing="0.14em">THE NETWORK</text>
+<line x1="226" y1="178" x2="296" y2="178" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="486" y1="116" x2="740" y2="116" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+<line x1="486" y1="228" x2="740" y2="228" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+<rect x="540" y="97" width="78" height="12" rx="2" fill="#f5f5f5"/><text x="579.0" y="106" fill="#5a6580" font-size="7" font-family="Geist Mono, monospace" text-anchor="middle" letter-spacing="0.1em">SCHEME CODE</text>
+<rect x="550" y="209" width="62" height="12" rx="2" fill="#f5f5f5"/><text x="581.0" y="218" fill="#5a6580" font-size="7" font-family="Geist Mono, monospace" text-anchor="middle" letter-spacing="0.1em">PLAN NAME</text>
+<line x1="141" y1="210" x2="141" y2="260" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+<rect x="151" y="229" width="56" height="12" rx="2" fill="#f5f5f5"/><text x="155" y="238" fill="#5a6580" font-size="7" font-family="Geist Mono, monospace" text-anchor="start" letter-spacing="0.1em">OPTIONAL</text>
+<line x1="391" y1="256" x2="391" y2="306" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="401" y="275" width="52" height="12" rx="2" fill="#f5f5f5"/><text x="405" y="284" fill="#5a6580" font-size="7" font-family="Geist Mono, monospace" text-anchor="start" letter-spacing="0.1em">LIC ROWS</text>
+<rect x="56" y="146" width="170" height="64" rx="6" fill="#f5f5f5"/><rect x="56" y="146" width="170" height="64" rx="6" fill="rgba(79,93,117,0.10)" stroke="#5a6580" stroke-width="1"/>
+<text x="141.0" y="176.0" fill="#2d3142" font-size="12" font-weight="600" font-family="Geist, sans-serif" text-anchor="middle">Streamlit pages</text>
+<text x="141.0" y="191.0" fill="#4f5d75" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">UI only</text>
+<rect x="296" y="100" width="190" height="156" rx="6" fill="#f5f5f5"/><rect x="296" y="100" width="190" height="156" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="391.0" y="176.0" fill="#2d3142" font-size="12" font-weight="600" font-family="Geist, sans-serif" text-anchor="middle">Engines</text>
+<text x="391.0" y="191.0" fill="#4f5d75" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">calculations · NAV fetch</text>
+<rect x="740" y="84" width="190" height="64" rx="6" fill="#f5f5f5"/><rect x="740" y="84" width="190" height="64" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+<text x="835.0" y="114.0" fill="#2d3142" font-size="12" font-weight="600" font-family="Geist, sans-serif" text-anchor="middle">npsnav.in</text>
+<text x="835.0" y="129.0" fill="#4f5d75" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">live NAV · code only</text>
+<rect x="740" y="196" width="190" height="64" rx="6" fill="#f5f5f5"/><rect x="740" y="196" width="190" height="64" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+<text x="835.0" y="226.0" fill="#2d3142" font-size="12" font-weight="600" font-family="Geist, sans-serif" text-anchor="middle">Web search</text>
+<text x="835.0" y="241.0" fill="#4f5d75" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">LIC plan lookup · name only</text>
+<rect x="56" y="260" width="170" height="64" rx="6" fill="#f5f5f5"/><rect x="56" y="260" width="170" height="64" rx="6" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.20)" stroke-width="1" stroke-dasharray="4,3"/>
+<text x="141.0" y="290.0" fill="#2d3142" font-size="12" font-weight="600" font-family="Geist, sans-serif" text-anchor="middle">Local LLM</text>
+<text x="141.0" y="305.0" fill="#4f5d75" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">Ollama · optional</text>
+<rect x="296" y="306" width="190" height="64" rx="6" fill="#f5f5f5"/><rect x="296" y="306" width="190" height="64" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<text x="391.0" y="336.0" fill="#2d3142" font-size="12" font-weight="600" font-family="Geist, sans-serif" text-anchor="middle">Local files</text>
+<text x="391.0" y="351.0" fill="#4f5d75" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">user_data/ · *.local.json</text>
+<rect x="56" y="394" width="430" height="64" rx="6" fill="#f5f5f5"/><rect x="56" y="394" width="430" height="64" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+<text x="271.0" y="424.0" fill="#2d3142" font-size="12" font-weight="600" font-family="Geist, sans-serif" text-anchor="middle">Never leaves your machine</text>
+<text x="271.0" y="439.0" fill="#4f5d75" font-size="9" font-family="Geist Mono, monospace" text-anchor="middle">balances · units · premiums · policy numbers · PDFs</text>
+<rect x="40" y="520" width="16" height="12" rx="3" fill="rgba(191,69,32,0.08)" stroke="#bf4520"/><text x="64" y="529" fill="#4f5d75" font-size="9" font-family="Geist Mono, monospace">Focal</text>
+<rect x="130" y="520" width="16" height="12" rx="3" fill="rgba(79,93,117,0.10)" stroke="#5a6580"/><text x="154" y="529" fill="#4f5d75" font-size="9" font-family="Geist Mono, monospace">UI</text>
+<rect x="202" y="520" width="16" height="12" rx="3" fill="#ffffff" stroke="#2d3142"/><text x="226" y="529" fill="#4f5d75" font-size="9" font-family="Geist Mono, monospace">Code</text>
+<rect x="286" y="520" width="16" height="12" rx="3" fill="rgba(45,49,66,0.05)" stroke="#4f5d75"/><text x="310" y="529" fill="#4f5d75" font-size="9" font-family="Geist Mono, monospace">Local data</text>
+<rect x="406" y="520" width="16" height="12" rx="3" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)"/><text x="430" y="529" fill="#4f5d75" font-size="9" font-family="Geist Mono, monospace">External</text>
+<rect x="514" y="520" width="16" height="12" rx="3" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.20)" stroke-dasharray="4,3"/><text x="538" y="529" fill="#4f5d75" font-size="9" font-family="Geist Mono, monospace">Optional</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

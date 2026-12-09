@@ -70,6 +70,29 @@ date on each page.
 Python 3.14 · Streamlit · pandas · plotly · pdfplumber · pypdf · requests
 **Optional AI:** Ollama (local LLM) · sentence-transformers · ChromaDB
 
+## Architecture
+
+![Architecture: Streamlit pages call pure calculation engines, which read government rates, a local LIC store and live NPS NAVs](docs/architecture.png)
+
+Pages hold UI only; all maths lives in the engines. The Wealth engine reuses the
+portfolio aggregator, which calls the per-scheme engines. Only an NPS scheme code
+is ever sent to the network (npsnav.in); your balances and units stay local.
+Source: [`docs/architecture.html`](docs/architecture.html) (editable; `architecture.svg` alongside).
+
+### How the Wealth Analyser solves for the extra monthly saving
+
+![Flowchart: value holdings, project, then return zero, unreachable, or the bisected extra monthly saving](docs/wealth-flow.png)
+
+### How the NPS Tier I expected return is blended
+
+![Data flow: units × live NAV, value-weighted past return, typed-rate fallback for schemes without history](docs/nps-blended-return.png)
+
+### What stays on your machine
+
+![Privacy boundary: only an NPS scheme code and an LIC plan name leave the machine](docs/privacy-boundary.png)
+
+Each diagram has an editable `.html` and a `.svg` next to its `.png` in [`docs/`](docs/).
+
 ## Project layout
 
 ```
